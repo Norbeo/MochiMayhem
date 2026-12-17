@@ -1,0 +1,37 @@
+name: Android APK
+on:
+  push: { branches: [main], tags: ['v*'] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: android-actions/setup-android@v3
+      - run: npm ci
+      - name: Tests simulation d'équilibrage
+        run: node scripts/sim.mjs --runs 10 --stage meadow --hero mochi
+      - name: Build web (IDs de prod via secrets, sinon IDs de test Google)
+        run: npm run build
+        env:
+          VITE_ADS_PROD: ${{ secrets.ADMOB_REWARDED_ANDROID && '1' || '' }}
+          VITE_ADMOB_ANDROID_REWARDED: ${{ secrets.ADMOB_REWARDED_ANDROID }}
+          VITE_ADMOB_ANDROID_INTERSTITIAL: ${{ secrets.ADMOB_INTERSTITIAL_ANDROID }}
+          VITE_REVENUECAT_ANDROID_KEY: ${{ secrets.REVENUECAT_ANDROID_KEY }}
+      - run: npx cap sync android
+      - name: Assemble APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug ${ADMOB_APP_ID:+-PadmobAppId=$ADMOB_APP_ID}
+        env:
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mochi-mayhem-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
