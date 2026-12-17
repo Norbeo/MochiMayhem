@@ -1,0 +1,146 @@
+// Boutique (achats intégrés + pièces gratuites par pub) et quêtes (connexion, missions, succès).
+import { app } from '../app.js';
+import { toast, modal } from './dom.js';
+import { t, fmtNum } from '../core/i18n.js';
+import { persist } from '../core/storage.js';
+import { sfx } from '../core/audio.js';
+import { CONFIG } from '../config.js';
+import { hasVip, hasStarter, priceOf, purchase, restore, iapAvailable } from '../services/iap.js';
+import { showRewarded, bonusAdsLeft, useBonusAd, rewardedAvailable } from '../services/ads.js';
+import { isNative } from '../services/platform.js';
+import { applyEntitlements } from '../meta/progress.js';
+import { claimMission, missionDone, LOGIN_REWARDS, claimLogin } from '../meta/missions.js';
+import { ACHIEVEMENTS, achievementState, claimAchievement, claimableCount } from '../meta/achievements.js';
+import { WEAPONS } from '../data/weapons.js';
+import { HEROES } from '../data/heroes.js';
+
+const FREE_COINS = 60;
+
+export function renderShop(save) {
+  const sp = CONFIG.starterPack;
+  const starter = hasStarter();
+  const vip = hasVip();
+  const left = bonusAdsLeft();
+  const avail = iapAvailable();
+  const buyBtn = (key, owned) => owned
+    ? `<span class="chip" style="background:var(--mint)">${t('shop.owned')}</span>`
+    : `<button class="btn ${avail ? '' : 'off'}" data-act="shop-buy" data-arg="${key}">${t('shop.buy', { p: priceOf(key) })}</button>`;
+  return `<h2>${t('shop.title')}</h2>
+    <div class="card shop-hero"><h3 style="font-size:22px">🎁 ${t('shop.starter')}</h3>
+      <div class="muted" style="margin:2px 0 6px">${t('shop.starterD', { c: fmtNum(sp.coins) })}</div>
+      <div class="chips"><span class="chip">🪙 ${fmtNum(sp.coins)}</span><span class="chip">🧸 ${HEROES[sp.hero].name}</span><span class="chip">${WEAPONS[sp.weapon].icon} ${WEAPONS[sp.weapon].name}</span></div>
+      <div style="margin-top:8px;text-align:right">${buyBtn('starter', starter)}</div></div>
+    <div class="card shop-vip"><h3 style="font-size:22px">👑 ${t('shop.vip')}</h3>
+      <div class="col" style="margin:4px 0 6px">${[1, 2, 3, 4].map((i) => `<div class="perk">✨ ${t('shop.vipD' + i)}</div>`).join('')}</div>
+      <div style="text-align:right">${buyBtn('vip', vip)}</div></div>
+    <div class="card"><h3 style="font-size:20px">🪙 ${t('shop.free')}</h3>
+      <div class="muted" style="margin:2px 0 6px">${t('shop.freeD', { c: FREE_COINS, n: left })}</div>
+      <div style="text-align:right">${left > 0 && rewardedAvailable() ? `<button class="btn mint sm" data-act="shop-free">📺 ${t('shop.watch')}</button>` : `<span class="muted">${t('shop.noMore')}</span>`}</div></div>
+    <div style="text-align:center;margin-top:8px"><button class="btn white sm" data-act="shop-restore">${t('shop.restore')}</button></div>
+    ${(!isNative() || CONFIG.ads.testMode) ? `<div class="muted" style="text-align:center;margin-top:8px">${t('shop.testNote')}</div>` : ''}`;
+}
+
+export function shopHandlers(refresh) {
+  return {
+    'shop-buy': async (key) => {
+      const res = await purchase(key);
+      if (res.ok) {
+        applyEntitlements(app.save);
+        persist();
+        sfx('buy');
+        toast(t('shop.thanks'));
+      } else if (!res.cancelled) toast(t('shop.fail'));
+      refresh();
+    },
+    'shop-free': async () => {
+      if (bonusAdsLeft() <= 0) return;
+      const ok = await showRewarded('shop');
+      if (ok) {
+        useBonusAd();
+        app.save.coins += FREE_COINS;
+        persist();
+        sfx('coin');
+        toast(`+${FREE_COINS} 🪙`);
+      }
+      refresh();
+    },
+    'shop-restore': async () => {
+      const r = await restore();
+      if (!r.ok) toast(t('shop.unavailable'));
+      else if (r.found) {
+        applyEntitlements(app.save);
+        persist();
+        toast(t('shop.restored'));
+      } else toast(t('shop.nothing'));
+      refresh();
+    },
+  };
+}
+
+export function questBadge(save) {
+  const mission = save.daily.missions.some((m) => !m.claimed && missionDone(m));
+  return !save.login.claimed || mission || claimableCount(save) > 0;
+}
+
+export function renderQuests(save) {
+  const L = save.login;
+  const days = LOGIN_REWARDS.map((r, i) => {
+    const cur = i + 1 === L.streak;
+    const past = i + 1 < L.streak || (cur && L.claimed);
+    return `<div class="day ${cur ? 'cur' : ''} ${past ? 'past' : ''}">${t('q.day', { n: i + 1 })}<br>🪙${r}${past ? ' ✓' : ''}</div>`;
+  }).join('');
+  const missions = save.daily.missions.map((m, i) => {
+    const done = missionDone(m);
+    const pct = Math.min(100, (m.progress / m.target) * 100);
+    const action = m.claimed ? `<span class="chip" style="background:var(--mint)">${t('q.done')} ✓</span>`
+      : done ? `<button class="btn gold sm" data-act="mission-claim" data-arg="${i}">🪙 ${m.reward}</button>`
+        : `<span class="chip">🪙 ${m.reward}</span>`;
+    return `<div class="card m-row"><div class="col"><b>${t('m.' + m.id, { n: fmtNum(m.target) })}</b>
+      <div class="prog"><i style="width:${pct}%"></i></div><span class="muted">${fmtNum(Math.min(m.progress, m.target))} / ${fmtNum(m.target)}</span></div>${action}</div>`;
+  }).join('');
+  const achv = ACHIEVEMENTS.map((a) => {
+    const st = achievementState(save, a);
+    const [title, desc] = t('a.' + a.id).split('|');
+    const action = st.claimed ? `<span class="chip" style="background:var(--mint)">✓</span>`
+      : st.done ? `<button class="btn gold sm" data-act="ach-claim" data-arg="${a.id}">🪙 ${a.reward}</button>`
+        : `<span class="chip">🪙 ${a.reward}</span>`;
+    return `<div class="card m-row" style="margin:7px 0"><div class="col"><b>${title}</b><span class="muted">${desc}</span>
+      <div class="prog"><i style="width:${(st.cur / st.target) * 100}%"></i></div></div>${action}</div>`;
+  }).join('');
+  return `<h2>${t('q.title')}</h2>
+    <div class="card"><div class="row"><b style="flex:1;font-size:19px">🎁 ${t('q.login')}</b>${L.claimed ? `<span class="chip" style="background:var(--mint)">✓</span>` : `<button class="btn gold sm" data-act="login-claim">🪙 ${LOGIN_REWARDS[(L.streak - 1) % 7]}</button>`}</div><div class="days">${days}</div></div>
+    <h2 style="font-size:22px;margin-top:12px">${t('q.daily')}</h2>${missions}<div class="muted" style="text-align:center">${t('q.resets')}</div>
+    <h2 style="font-size:22px;margin-top:14px">${t('q.achv')}</h2>${achv}`;
+}
+
+export function questHandlers(refresh) {
+  return {
+    'login-claim': () => {
+      const r = claimLogin(app.save);
+      if (r) {
+        sfx('coin');
+        toast(`+${r} 🪙`);
+      }
+      persist();
+      refresh();
+    },
+    'mission-claim': (i) => {
+      const r = claimMission(app.save, +i);
+      if (r) {
+        sfx('coin');
+        toast(`+${r} 🪙`);
+      }
+      persist();
+      refresh();
+    },
+    'ach-claim': (id) => {
+      const r = claimAchievement(app.save, id);
+      if (r) {
+        sfx('coin');
+        toast(`+${r} 🪙`);
+      }
+      persist();
+      refresh();
+    },
+  };
+}

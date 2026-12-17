@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffe6f1" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>Mochi Mayhem</title>
+    <link rel="icon" href="./art/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game"></canvas>
+      <div id="touch"></div>
+      <div id="joy"><i id="joyKnob"></i></div>
+
+      <!-- Menus -->
+      <div id="menu" class="layer">
+        <header id="topbar">
+          <div class="pill coin"><span class="ico">🪙</span><b id="coinVal">0</b></div>
+          <div class="grow"></div>
+          <div id="vipBadge" class="badge hidden">👑 <span data-i18n="home.vip">VIP</span></div>
+          <button class="icon-btn" data-act="settings" aria-label="Settings">⚙️</button>
+        </header>
+        <main id="screens"></main>
+        <nav id="nav"></nav>
+      </div>
+
+      <!-- HUD de partie -->
+      <div id="hud" class="layer hidden">
+        <div class="hud-top">
+          <button id="btnPause" class="icon-btn" aria-label="Pause">⏸</button>
+          <div class="hud-time" id="hudTime">0:00</div>
+          <div class="hud-stats"><span>🪙 <b id="hudCoins">0</b></span><span>💀 <b id="hudKills">0</b></span></div>
+        </div>
+        <div class="bar xp"><i id="xpFill"></i><span id="lvlTxt">Lv 1</span></div>
+        <div id="bossBar" class="bar boss hidden"><i id="bossFill"></i><span id="bossName"></span></div>
+        <div id="banner" class="banner"></div>
+        <div id="tutorial" class="tutorial hidden"></div>
+      </div>
+
+      <div id="hurt"></div>
+      <div id="overlay" class="layer hidden"></div>
+      <div id="modal" class="layer hidden"></div>
+      <div id="toast"></div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,81 @@
+// Sauvegarde locale versionnée (localStorage). Les champs manquants sont complétés avec les valeurs par défaut.
+const KEY = 'mochimayhem.save';
+
+export function defaultSave() {
+  return {
+    v: 1,
+    coins: 0,
+    heroes: ['mochi'],
+    weapons: ['wand', 'orbit', 'slash'],
+    metaLv: {},
+    stages: { meadow: { wins: 0, best: 0 }, cave: { wins: 0, best: 0 }, frosty: { wins: 0, best: 0 } },
+    selHero: 'mochi',
+    selStage: 'meadow',
+    stats: { runs: 0, kills: 0, wins: 0, bosses: 0, playTime: 0, maxLevel: 0, coinsEarned: 0, gems: 0, revives: 0, rerolls: 0, doubled: 0 },
+    settings: { sound: true, music: true, vibrate: true, lang: null },
+    daily: { date: '', missions: [] },
+    login: { date: '', streak: 0, claimed: false },
+    achievements: {},
+    iap: { starter: false, vip: false },
+    ads: { runsSinceInter: 0, totalRuns: 0, lastInterAt: 0, bonusDate: '', bonusCount: 0 },
+    consent: { done: false },
+    tutorialDone: false,
+  };
+}
+
+function merge(def, src) {
+  if (src === null || typeof src !== 'object' || Array.isArray(def)) return src === undefined ? def : src;
+  const out = { ...def };
+  for (const k in src) out[k] = k in def && def[k] && typeof def[k] === 'object' && !Array.isArray(def[k]) ? merge(def[k], src[k]) : src[k];
+  return out;
+}
+
+let cache = null;
+
+export function loadSave() {
+  if (cache) return cache;
+  let raw = null;
+  try {
+    raw = JSON.parse(localStorage.getItem(KEY));
+  } catch (e) {
+    raw = null;
+  }
+  cache = merge(defaultSave(), raw || {});
+  return cache;
+}
+
+let pending = null;
+export function persist() {
+  if (pending) return;
+  pending = setTimeout(() => {
+    pending = null;
+    try {
+      localStorage.setItem(KEY, JSON.stringify(cache));
+    } catch (e) {
+      /* stockage plein ou indisponible : on continue sans sauvegarde */
+    }
+  }, 150);
+}
+
+export function persistNow() {
+  if (!cache) return;
+  clearTimeout(pending);
+  pending = null;
+  try {
+    localStorage.setItem(KEY, JSON.stringify(cache));
+  } catch (e) {
+    /* ignore */
+  }
+}
+
+export function resetSave() {
+  cache = defaultSave();
+  persistNow();
+  return cache;
+}
+
+export function todayStr(d = new Date()) {
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${day}`;
+}

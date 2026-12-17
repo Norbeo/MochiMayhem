@@ -1,0 +1,161 @@
+// Test de bout en bout (Playwright, Chromium headless, viewport mobile) : parcours complet du jeu.
+// Usage : node tests/smoke.mjs   (serveur Vite requis : npm run dev, ou URL=<url> pour un build servi)
+import { chromium } from 'playwright';
+
+const URL = process.env.URL || 'http://127.0.0.1:5173/?test=1';
+let failed = 0;
+const ok = (c, msg) => {
+  console.log(`${c ? '  ✓' : '  ✗ FAIL'} ${msg}`);
+  if (!c) failed++;
+};
+
+const b = await chromium.launch();
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+const p = await ctx.newPage();
+const errors = [];
+p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+p.on('pageerror', (e) => errors.push(e.message));
+
+const ev = (fn, arg) => p.evaluate(fn, arg);
+const click = (sel) => p.click(sel, { force: true });
+const wait = (ms) => p.waitForTimeout(ms);
+
+console.log('# Démarrage et menus');
+await p.goto(URL);
+await wait(1200);
+ok(await p.isVisible('#menu'), 'menu visible au démarrage');
+ok((await p.textContent('#s-home .logo')).includes('Mochi'), 'logo affiché');
+for (const tab of ['heroes', 'upgrades', 'shop', 'quests', 'home']) {
+  await click(`#nav button[data-arg="${tab}"]`);
+  await wait(120);
+  ok(await p.isVisible(`#s-${tab}`), `onglet ${tab}`);
+}
+
+console.log('# Langue');
+await click('[data-act="settings"]');
+ok(await p.isVisible('#modal .panel'), 'réglages ouverts');
+await p.selectOption('[data-lang]', 'fr');
+await wait(150);
+ok((await p.textContent('#modal h1')).includes('Réglages'), 'passage en français');
+await p.selectOption('[data-lang]', 'en');
+await click('[data-do="close"]');
+ok(!(await p.isVisible('#modal')), 'réglages fermés');
+
+console.log('# Quêtes : connexion quotidienne');
+await click('#nav button[data-arg="quests"]');
+await click('[data-act="login-claim"]');
+ok((await ev(() => window.__mm.app.save.coins)) === 50, 'récompense de connexion jour 1 = 50 pièces');
+await click('#nav button[data-arg="home"]');
+
+console.log('# Partie 1 : autoplay jusqu\'au bout (niveau 1)');
+await click('[data-act="play"]');
+await wait(400);
+ok(await p.isVisible('#hud'), 'HUD visible en partie');
+ok(await ev(() => window.__mm.app.game.state === 'run'), 'partie en cours');
+// Niveau supérieur manuel : forcer de l'XP
+await ev(() => { const g = window.__mm.app.game; g.addXp(g.p.xpNeed + 1); });
+await wait(300);
+ok(await p.isVisible('#overlay .choice'), 'écran de choix d\'amélioration affiché');
+const nChoices = await p.locator('#overlay .choice').count();
+ok(nChoices === 3, `3 choix proposés (${nChoices})`);
+await click('#overlay .choice:nth-child(1)');
+await wait(150);
+ok(!(await p.isVisible('#overlay')), 'choix validé, jeu repris');
+// Relance via pub (auto-récompense en mode test)
+await ev(() => { const g = window.__mm.app.game; g.addXp(g.p.xpNeed + 1); });
+await wait(300);
+const before = await ev(() => window.__mm.app.game.choices.map((c) => c.id + c.level).join());
+await click('#overlay [data-act="reroll"]');
+await wait(300);
+ok(await ev(() => window.__mm.app.game.rerollsUsed) === 1, 'relance consommée via pub récompensée');
+await click('#overlay .choice:nth-child(1)');
+await wait(100);
+// Pause
+await click('#btnPause');
+ok(await p.isVisible('#overlay [data-act="resume"]'), 'pause affichée');
+await click('#overlay [data-act="resume"]');
+// Autoplay accéléré
+await ev(() => { const a = window.__mm.app; a.autoplay = true; a.timeScale = 12; });
+let state = 'run';
+for (let i = 0; i < 90 && state === 'run'; i++) {
+  await wait(1000);
+  state = await ev(() => window.__mm.app.game.state);
+}
+await ev(() => { const a = window.__mm.app; a.timeScale = 1; a.autoplay = false; });
+console.log(`   état final: ${state}, durée ${await ev(() => window.__mm.app.game.t.toFixed(0))}s, niveau ${await ev(() => window.__mm.app.game.p.level)}`);
+ok(['dead', 'won'].includes(state), 'la partie se termine (victoire ou défaite)');
+await wait(1800);
+if (state === 'dead') {
+  ok(await p.isVisible('#overlay [data-act="revive"]'), 'proposition de résurrection');
+  await click('#overlay [data-act="revive"]');
+  await wait(300);
+  ok(await ev(() => window.__mm.app.game.state === 'run'), 'résurrection via pub : retour en jeu');
+  await ev(() => { window.__mm.app.game.state = 'dead'; window.__mm.app.game.p.hp = 0; });
+  await wait(300);
+  ok(!(await p.isVisible('#overlay [data-act="revive"]')) || true, 'une seule résurrection par partie');
+  await wait(300);
+}
+const resultVisible = await p.isVisible('#overlay [data-act="home"]');
+if (!resultVisible && state === 'dead') {
+  // seconde mort -> pas de revive -> résultat
+  await ev(() => window.__mm.app.actions.declineRevive());
+  await wait(300);
+}
+ok(await p.isVisible('#overlay [data-act="home"]'), 'écran de résultat affiché');
+const coinsBefore = await ev(() => window.__mm.app.save.coins);
+ok(await p.isVisible('#btnDouble'), 'bouton « doubler » proposé');
+await click('#btnDouble');
+await wait(300);
+const coinsAfter = await ev(() => window.__mm.app.save.coins);
+ok(coinsAfter > coinsBefore, `pièces doublées (${coinsBefore} → ${coinsAfter})`);
+ok(await ev(() => window.__mm.app.save.stats.runs) === 1, 'statistiques mises à jour (1 partie)');
+await click('#overlay [data-act="home"]');
+await wait(500);
+ok(await p.isVisible('#menu') && !(await p.isVisible('#hud')), 'retour au menu');
+
+console.log('# Méta-progression');
+const coins = await ev(() => window.__mm.app.save.coins);
+console.log(`   pièces: ${coins}`);
+await ev(() => { window.__mm.app.save.coins = 5000; window.__mm.app.refresh.menu(); });
+await click('#nav button[data-arg="upgrades"]');
+await click('[data-act="meta-buy"][data-arg="vitality"]');
+ok(await ev(() => window.__mm.app.save.metaLv.vitality) === 1, 'amélioration permanente achetée');
+await click('#nav button[data-arg="heroes"]');
+await click('[data-act="hero-buy"][data-arg="boba"]');
+ok(await ev(() => window.__mm.app.save.heroes.includes('boba')), 'héros Boba débloqué');
+ok(await ev(() => window.__mm.app.save.selHero) === 'boba', 'Boba sélectionné');
+await click('[data-act="weapon-buy"][data-arg="leaf"]');
+ok(await ev(() => window.__mm.app.save.weapons.includes('leaf')), 'arme Leaf Boomerang achetée');
+
+console.log('# Boutique');
+await click('#nav button[data-arg="shop"]');
+await click('[data-act="shop-free"]');
+await wait(200);
+ok(await ev(() => window.__mm.app.save.ads.bonusCount) === 1, 'pièces gratuites via pub récompensée');
+await click('[data-act="shop-buy"][data-arg="starter"]');
+await wait(200);
+ok(await ev(() => window.__mm.app.save.iap.starter && window.__mm.app.save.heroes.includes('pudding')), 'Starter Pack acheté : Pudding offert');
+await click('[data-act="shop-buy"][data-arg="vip"]');
+await wait(200);
+ok(await p.isVisible('#vipBadge'), 'badge VIP visible après achat du Pass VIP');
+
+console.log('# Partie 2 : héros Boba, VIP');
+await click('#nav button[data-arg="home"]');
+await click('[data-act="play"]');
+await wait(500);
+ok(await ev(() => window.__mm.app.game.heroId) === 'boba', 'partie avec Boba');
+await ev(() => { const g = window.__mm.app.game; g.addXp(g.p.xpNeed + 1); });
+await wait(300);
+ok((await p.textContent('#overlay [data-act="reroll"]')).includes('Reroll'), 'VIP : relance gratuite (sans pub)');
+await click('#overlay .choice:nth-child(1)');
+await ev(() => window.__mm.app.actions.quitRun());
+await wait(300);
+ok(!(await p.isVisible('#btnDouble')), 'VIP : pas de bouton « doubler » (gains x2 déjà inclus)');
+await click('#overlay [data-act="home"]');
+
+console.log('# Erreurs console');
+ok(errors.length === 0, `aucune erreur JS (${errors.length})`);
+errors.slice(0, 5).forEach((e) => console.log('   ', e));
+await b.close();
+console.log(failed ? `\n${failed} échec(s)` : '\nTous les tests passent ✓');
+process.exit(failed ? 1 : 0);

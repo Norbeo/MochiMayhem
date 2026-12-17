@@ -1,0 +1,170 @@
+// Sons synthétisés avec WebAudio (aucun fichier audio) + petite musique générative.
+let ctx = null;
+let master = null;
+let musicGain = null;
+let sfxGain = null;
+const state = { sound: true, music: true, track: null, timer: null, step: 0 };
+const last = {};
+
+function ensure() {
+  if (ctx) return ctx;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  ctx = new AC();
+  master = ctx.createGain();
+  master.gain.value = 0.8;
+  master.connect(ctx.destination);
+  sfxGain = ctx.createGain();
+  sfxGain.gain.value = 0.5;
+  sfxGain.connect(master);
+  musicGain = ctx.createGain();
+  musicGain.gain.value = 0.18;
+  musicGain.connect(master);
+  return ctx;
+}
+
+export function unlockAudio() {
+  const c = ensure();
+  if (c && c.state === 'suspended') c.resume();
+}
+
+export function setAudioPrefs(sound, music) {
+  state.sound = sound;
+  state.music = music;
+  if (musicGain) musicGain.gain.value = music ? 0.18 : 0;
+  if (!music) stopMusic();
+  else if (state.track && !state.timer) startMusic(state.track);
+}
+
+function tone(freq, dur, type = 'sine', vol = 0.3, when = 0, slide = 0, dest) {
+  const c = ctx;
+  const t0 = c.currentTime + when;
+  const o = c.createOscillator();
+  const g = c.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, t0);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g);
+  g.connect(dest || sfxGain);
+  o.start(t0);
+  o.stop(t0 + dur + 0.02);
+}
+
+function noise(dur, vol = 0.2, hp = 800) {
+  const c = ctx;
+  const n = Math.floor(c.sampleRate * dur);
+  const buf = c.createBuffer(1, n, c.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const s = c.createBufferSource();
+  s.buffer = buf;
+  const f = c.createBiquadFilter();
+  f.type = 'highpass';
+  f.frequency.value = hp;
+  const g = c.createGain();
+  g.gain.value = vol;
+  s.connect(f);
+  f.connect(g);
+  g.connect(sfxGain);
+  s.start();
+}
+
+const SFX = {
+  hit: () => tone(520 + Math.random() * 120, 0.06, 'square', 0.08, 0, -200),
+  kill: () => {
+    tone(380 + Math.random() * 80, 0.12, 'triangle', 0.14, 0, 260);
+  },
+  gem: () => tone(900 + Math.random() * 300, 0.07, 'sine', 0.1, 0, 300),
+  coin: () => {
+    tone(1200, 0.06, 'square', 0.08);
+    tone(1600, 0.1, 'square', 0.08, 0.06);
+  },
+  hurt: () => {
+    tone(180, 0.2, 'sawtooth', 0.2, 0, -100);
+    noise(0.12, 0.1, 400);
+  },
+  levelup: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.18, 'triangle', 0.18, i * 0.07)),
+  picked: () => tone(700, 0.12, 'triangle', 0.15, 0, 400),
+  boom: () => {
+    noise(0.35, 0.3, 120);
+    tone(90, 0.3, 'sine', 0.3, 0, -50);
+  },
+  slash: () => noise(0.1, 0.12, 2000),
+  zap: () => {
+    tone(1400, 0.12, 'sawtooth', 0.08, 0, -900);
+  },
+  boss: () => [196, 175, 147].forEach((f, i) => tone(f, 0.4, 'sawtooth', 0.18, i * 0.25)),
+  warn: () => {
+    tone(620, 0.12, 'square', 0.1);
+    tone(620, 0.12, 'square', 0.1, 0.2);
+  },
+  heal: () => [660, 880].forEach((f, i) => tone(f, 0.12, 'sine', 0.15, i * 0.08)),
+  magnet: () => tone(300, 0.3, 'sine', 0.2, 0, 600),
+  chest: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.16, 'triangle', 0.16, i * 0.06)),
+  win: () => [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.25, 'triangle', 0.2, i * 0.11)),
+  lose: () => [392, 330, 262, 196].forEach((f, i) => tone(f, 0.3, 'triangle', 0.2, i * 0.16)),
+  revive: () => [262, 392, 523, 784].forEach((f, i) => tone(f, 0.2, 'sine', 0.2, i * 0.08)),
+  click: () => tone(660, 0.05, 'square', 0.07),
+  buy: () => [880, 1100, 1320].forEach((f, i) => tone(f, 0.1, 'square', 0.1, i * 0.06)),
+};
+const RATE = { hit: 0.05, kill: 0.04, gem: 0.04, coin: 0.05, slash: 0.1, zap: 0.1 };
+
+export function sfx(name) {
+  if (!state.sound || !SFX[name]) return;
+  if (!ensure() || ctx.state !== 'running') return;
+  const now = performance.now() / 1000;
+  const gap = RATE[name] || 0;
+  if (gap && now - (last[name] || 0) < gap) return;
+  last[name] = now;
+  SFX[name]();
+}
+
+// Musique : arpège pentatonique + basse, deux ambiances (menu / combat).
+const SCALE = [0, 2, 4, 7, 9];
+function note(base, deg) {
+  const oct = Math.floor(deg / 5);
+  return base * Math.pow(2, (SCALE[((deg % 5) + 5) % 5] + oct * 12) / 12);
+}
+
+function stepMusic() {
+  if (!ctx || !state.music || ctx.state !== 'running') return;
+  const battle = state.track === 'battle';
+  const s = state.step++;
+  const chord = [0, 3, 4, 2][Math.floor(s / 8) % 4];
+  const base = 261.63;
+  const pat = battle ? [0, 2, 4, 2, 5, 4, 2, 4] : [0, 4, 2, 4, 5, 4, 2, 1];
+  const f = note(base, pat[s % 8] + chord);
+  tone(f, battle ? 0.14 : 0.3, 'triangle', 0.5, 0, 0, musicGain);
+  if (s % 4 === 0) tone(note(base / 2, chord), battle ? 0.28 : 0.5, 'sine', 0.55, 0, 0, musicGain);
+  if (battle && s % 2 === 1) tone(note(base * 2, pat[(s + 3) % 8] + chord), 0.07, 'square', 0.12, 0, 0, musicGain);
+}
+
+export function startMusic(track) {
+  state.track = track;
+  stopTimer();
+  if (!state.music) return;
+  if (!ensure()) return;
+  state.step = 0;
+  const ms = track === 'battle' ? 150 : 260;
+  state.timer = setInterval(stepMusic, ms);
+}
+
+function stopTimer() {
+  if (state.timer) clearInterval(state.timer);
+  state.timer = null;
+}
+
+export function stopMusic() {
+  stopTimer();
+}
+
+export function vibrate(ms) {
+  try {
+    navigator.vibrate?.(ms);
+  } catch (e) {
+    /* ignore */
+  }
+}

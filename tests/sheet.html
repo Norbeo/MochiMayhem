@@ -1,0 +1,22 @@
+<!doctype html><html><body style="margin:0;background:#cdeccf">
+<canvas id="c" width="1400" height="760"></canvas>
+<script type="module">
+import { buildSprites } from '/src/render/sprites.js';
+const S = buildSprites();
+const c = document.getElementById('c'); const x = c.getContext('2d');
+x.fillStyle = '#cdeccf'; x.fillRect(0,0,c.width,c.height);
+let px = 10, py = 10;
+function put(sp, sc) { if (px + sp.w*sc > c.width - 10) { px = 10; py += rowH + 10; rowH = 0; } x.drawImage(sp.c, px, py, sp.w*sc, sp.h*sc); px += sp.w*sc + 12; rowH = Math.max(rowH, sp.h*sc); }
+let rowH = 0;
+for (const k in S.hero) put(S.hero[k], 3);
+px = 10; py += rowH + 14; rowH = 0;
+for (const k in S.enemy) put(S.enemy[k], 3);
+px = 10; py += rowH + 14; rowH = 0;
+for (const k in S.boss) put(S.boss[k], 1.1);
+px = 10; py += rowH + 14; rowH = 0;
+for (const g of S.gem) put(g, 3);
+for (const k in S.pickup) put(S.pickup[k], 3);
+for (const k in S.shot) put(S.shot[k], 3);
+for (const st in S.deco) for (const d of S.deco[st]) put(d, 2);
+window.__done = true;
+</script></body></html>

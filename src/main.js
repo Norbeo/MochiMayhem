@@ -1,0 +1,350 @@
+// Point d'entrée : initialise les modules, relie moteur, rendu, interface et services, puis lance la boucle.
+import './style.css';
+import { app } from './app.js';
+import { CONFIG } from './config.js';
+import { loadSave, persist, persistNow, todayStr } from './core/storage.js';
+import { t, setLang, detectLang } from './core/i18n.js';
+import { unlockAudio, setAudioPrefs, startMusic, stopMusic, sfx, vibrate } from './core/audio.js';
+import { Input } from './core/input.js';
+import { Game } from './game/game.js';
+import { botInput, botChoose } from './game/bot.js';
+import { buildSprites } from './render/sprites.js';
+import { Renderer } from './render/renderer.js';
+import { STAGES, STAGE_ORDER } from './data/stages.js';
+import { HEROES } from './data/heroes.js';
+import { preloadArt } from './art.js';
+import { $, applyI18n, toast } from './ui/dom.js';
+import { initMenu, renderAll } from './ui/screens.js';
+import { initRun, showHud, updateHud, banner, hurtFlash, showTutorial, showLevelUp, showPause, showRevive, showResult, hideOverlay, markDoubled, rerollsLeft } from './ui/run.js';
+import { installMocks } from './ui/mocks.js';
+import { initIap, hasVip } from './services/iap.js';
+import { initAds, showRewarded, maybeShowInterstitial } from './services/ads.js';
+import { isNative } from './services/platform.js';
+import { currentBonus, unlockedWeapons, stageUnlocked, runReward, applyRun, applyEntitlements } from './meta/progress.js';
+import { ensureDaily, updateMissions, refreshLogin } from './meta/missions.js';
+
+const flow = { level: false, dead: false, finished: false, result: null };
+let last = 0;
+
+// ---------------------------------------------------------------- démarrage d'une partie
+function startRun() {
+  const save = app.save;
+  if (!stageUnlocked(save, save.selStage)) {
+    toast(t('home.locked'));
+    return;
+  }
+  ensureDaily(save);
+  unlockAudio();
+  const g = new Game({
+    heroId: save.selHero,
+    stageId: save.selStage,
+    bonus: currentBonus(save),
+    weapons: unlockedWeapons(save),
+    seed: (Math.random() * 1e9) | 0,
+    vip: hasVip(),
+    fx: true,
+  });
+  g.view = app.renderer.view;
+  app.game = g;
+  app.mode = 'run';
+  app.paused = false;
+  flow.level = flow.dead = flow.finished = false;
+  flow.result = null;
+  app.renderer.setStage(STAGES[save.selStage]);
+  app.renderer.reset();
+  hideOverlay();
+  showHud(true);
+  app.input.setEnabled(true);
+  startMusic('battle');
+  if (!save.tutorialDone) {
+    showTutorial(true);
+    setTimeout(() => showTutorial(false), 4500);
+    save.tutorialDone = true;
+    persist();
+  } else showTutorial(false);
+}
+
+function goHome() {
+  hideOverlay();
+  const go = async () => {
+    await maybeShowInterstitial();
+    app.mode = 'menu';
+    app.game = null;
+    app.input.setEnabled(false);
+    showHud(false);
+    ensureDaily(app.save);
+    refreshLogin(app.save);
+    persist();
+    app.renderer.setStage(STAGES[app.save.selStage]);
+    renderAll();
+    startMusic('menu');
+  };
+  return go();
+}
+
+// ---------------------------------------------------------------- fin de partie
+function finishRun(g) {
+  if (flow.finished) return;
+  flow.finished = true;
+  const save = app.save;
+  const vip = hasVip();
+  const summary = g.summary();
+  const before = STAGE_ORDER.filter((s) => stageUnlocked(save, s));
+  const rw = runReward(summary, save, vip);
+  const coins = rw.base + rw.vipBonus;
+  applyRun(save, summary, coins);
+  save.stats.revives += g.revivesUsed;
+  save.stats.rerolls += g.rerollsUsed;
+  updateMissions(save, summary);
+  const after = STAGE_ORDER.filter((s) => stageUnlocked(save, s));
+  const unlocked = after.find((s) => !before.includes(s)) || null;
+  persistNow();
+  flow.result = { summary, base: rw.base, coins, vip, doubled: false };
+  showResult({ won: summary.won, summary, coins, vip, unlockedStage: unlocked, canDouble: !vip && app.renderer && true });
+  sfx(summary.won ? 'win' : 'lose');
+  stopMusic();
+  renderAll();
+}
+
+// ---------------------------------------------------------------- actions appelées par l'UI
+Object.assign(app.actions, {
+  startRun,
+  goHome,
+  pause() {
+    if (app.mode !== 'run' || !app.game || app.paused || app.game.state !== 'run') return;
+    app.paused = true;
+    app.input.setEnabled(false);
+    showPause();
+  },
+  resume() {
+    app.paused = false;
+    app.input.setEnabled(true);
+    hideOverlay();
+  },
+  quitRun() {
+    app.paused = false;
+    hideOverlay();
+    if (app.game) {
+      app.game.state = 'dead';
+      finishRun(app.game);
+    }
+  },
+  choose(i) {
+    const g = app.game;
+    if (!g || g.state !== 'levelup') return;
+    sfx('picked');
+    g.choose(i);
+    flow.level = false;
+    hideOverlay();
+    app.input.setEnabled(true);
+  },
+  async reroll() {
+    const g = app.game;
+    if (!g || g.state !== 'levelup' || rerollsLeft(g) <= 0) return;
+    if (!hasVip()) {
+      const ok = await showRewarded('reroll');
+      if (!ok) return;
+    }
+    g.reroll();
+    showLevelUp(g);
+  },
+  async revive() {
+    const g = app.game;
+    if (!g || g.state !== 'dead') return;
+    if (!hasVip()) {
+      const ok = await showRewarded('revive');
+      if (!ok) return;
+    }
+    g.revive();
+    flow.dead = false;
+    hideOverlay();
+    app.input.setEnabled(true);
+    sfx('revive');
+  },
+  declineRevive() {
+    hideOverlay();
+    if (app.game) finishRun(app.game);
+  },
+  async doubleCoins() {
+    const r = flow.result;
+    if (!r || r.doubled) return;
+    const ok = await showRewarded('double');
+    if (!ok) return;
+    r.doubled = true;
+    app.save.coins += r.coins;
+    app.save.stats.coinsEarned += r.coins;
+    app.save.stats.doubled++;
+    persistNow();
+    sfx('coin');
+    markDoubled(r.coins * 2);
+    renderAll();
+  },
+});
+
+// ---------------------------------------------------------------- évènements du moteur (sons, vibrations, bannières)
+function onGameEvent(ev) {
+  switch (ev.type) {
+    case 'dmg': sfx('hit'); break;
+    case 'kill': sfx('kill'); break;
+    case 'gem': sfx('gem'); break;
+    case 'coin': sfx('coin'); break;
+    case 'hurt':
+      sfx('hurt');
+      hurtFlash();
+      if (app.save.settings.vibrate) vibrate(40);
+      break;
+    case 'boom': sfx('boom'); break;
+    case 'slash': sfx('slash'); break;
+    case 'zap': sfx('zap'); break;
+    case 'heal': sfx('heal'); break;
+    case 'magnet': sfx('magnet'); break;
+    case 'chest': sfx('chest'); break;
+    case 'levelup': sfx('levelup'); break;
+    case 'boss':
+      sfx('boss');
+      banner(t('warn.boss', { n: ev.name }));
+      break;
+    case 'warn':
+      sfx('warn');
+      banner(t(ev.key));
+      break;
+    default: break;
+  }
+}
+
+// ---------------------------------------------------------------- boucle principale
+function frame(ts) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (ts - last) / 1000 || 0.016);
+  last = ts;
+  const r = app.renderer;
+  if (app.mode === 'run' && app.game) {
+    const g = app.game;
+    if (!app.paused) {
+      const n = Math.max(1, app.timeScale | 0);
+      g.fxOn = n === 1;
+      for (let i = 0; i < n; i++) {
+        if (g.state === 'levelup' && app.autoplay) botChoose(g);
+        if (g.state !== 'run') break;
+        if (app.autoplay) botInput(g);
+        else {
+          const [x, y] = app.input.vector();
+          g.setInput(x, y);
+        }
+        g.update(dt);
+        if (n > 1) g.events.length = 0;
+      }
+    }
+    if (g.state === 'levelup' && !flow.level) {
+      flow.level = true;
+      app.input.setEnabled(false);
+      showLevelUp(g);
+    }
+    if (g.state === 'dead' && !flow.dead && !flow.finished) {
+      flow.dead = true;
+      app.input.setEnabled(false);
+      if (g.revivesUsed < 1 && (hasVip() || true)) showRevive(g);
+      else finishRun(g);
+    }
+    if (g.state === 'won' && !flow.finished && !flow.winTimer) {
+      flow.winTimer = setTimeout(() => {
+        flow.winTimer = null;
+        app.input.setEnabled(false);
+        finishRun(g);
+      }, 1300);
+    }
+    r.consume(g, g.events);
+    r.render(g, dt);
+    updateHud(g);
+  } else {
+    r.renderIdle(dt);
+  }
+}
+
+// ---------------------------------------------------------------- amorçage
+async function boot() {
+  const params = new URLSearchParams(location.search);
+  if (params.get('test')) window.__autoReward = true;
+  const save = loadSave();
+  app.save = save;
+  setLang(detectLang(save.settings.lang));
+  setAudioPrefs(save.settings.sound, save.settings.music);
+  applyI18n();
+  app.sprites = buildSprites();
+  const canvas = $('#game');
+  app.renderer = new Renderer(canvas, app.sprites);
+  app.renderer.onEvent = onGameEvent;
+  app.renderer.setStage(STAGES[save.selStage]);
+  app.input = new Input($('#touch'), $('#joy'), $('#joyKnob'));
+  const resize = () => {
+    app.renderer.resize();
+    if (app.game) app.game.view = app.renderer.view;
+  };
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', () => setTimeout(resize, 200));
+
+  installMocks();
+  ensureDaily(save);
+  refreshLogin(save);
+  applyEntitlements(save);
+  persist();
+  await Promise.race([preloadArt(), new Promise((r) => setTimeout(r, 1200))]);
+  initMenu();
+  initRun();
+
+  // Pause automatique quand l'app passe en arrière-plan.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      app.actions.pause();
+      persistNow();
+    } else {
+      ensureDaily(app.save);
+      refreshLogin(app.save);
+      if (app.mode === 'menu') renderAll();
+    }
+  });
+  window.addEventListener('pagehide', persistNow);
+
+  // Débloque l'audio au premier geste.
+  const unlock = () => {
+    unlockAudio();
+    if (app.mode === 'menu') startMusic('menu');
+    window.removeEventListener('pointerdown', unlock);
+    window.removeEventListener('keydown', unlock);
+  };
+  window.addEventListener('pointerdown', unlock);
+  window.addEventListener('keydown', unlock);
+
+  // Bouton retour Android + passage en arrière-plan (natif).
+  if (isNative()) {
+    import('@capacitor/app').then(({ App }) => {
+      App.addListener('backButton', () => {
+        if (app.mode === 'run') {
+          if (app.paused) app.actions.resume();
+          else app.actions.pause();
+        }
+      });
+      App.addListener('appStateChange', ({ isActive }) => {
+        if (!isActive) {
+          app.actions.pause();
+          persistNow();
+        }
+      });
+    });
+    import('@capacitor/status-bar').then(({ StatusBar }) => StatusBar.hide?.()).catch(() => {});
+    import('@capacitor/splash-screen').then(({ SplashScreen }) => SplashScreen.hide()).catch(() => {});
+  }
+
+  window.__mm = { app, startRun, goHome, finishRun, STAGES, HEROES, CONFIG };
+  requestAnimationFrame(frame);
+
+  // Services : achats puis pubs (le consentement UMP s'affiche avant toute pub).
+  initIap().then(() => {
+    applyEntitlements(app.save);
+    persist();
+    renderAll();
+  });
+  setTimeout(() => initAds().then(renderAll), 600);
+}
+
+boot();

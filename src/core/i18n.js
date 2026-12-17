@@ -1,0 +1,149 @@
+// Traductions FR / EN. Les noms propres (héros, armes, ennemis) restent en anglais, comme le titre du jeu.
+const EN = {
+  'app.tagline': 'Cute chaos, sweet survival!',
+  'nav.home': 'Home', 'nav.heroes': 'Heroes', 'nav.upgrades': 'Upgrades', 'nav.shop': 'Shop', 'nav.quests': 'Quests',
+  'home.play': 'PLAY', 'home.best': 'Best: {t}', 'home.locked': 'Win the previous stage to unlock', 'home.vip': 'VIP',
+  'home.login': 'Daily gift ready!', 'home.hint': 'Drag anywhere to move. Your hero attacks by itself!',
+  'stage.meadow': 'Candy Meadow', 'stage.cave': 'Choco Cave', 'stage.frosty': 'Frosty Fizz',
+  'hero.select': 'Select', 'hero.selected': 'Selected', 'hero.buy': 'Unlock', 'hero.starts': 'Starts with',
+  'trait.xp': 'XP gain', 'trait.speed': 'Move speed', 'trait.hp': 'Max HP', 'trait.area': 'Area', 'trait.dmg': 'Damage',
+  'armory.title': 'Armory', 'armory.owned': 'Owned', 'armory.buy': 'Buy', 'heroes.title': 'Heroes',
+  'w.wand.d': 'Magic bolts that chase the nearest enemies.',
+  'w.orbit.d': 'Pearls orbit around you and bonk enemies.',
+  'w.slash.d': 'A sweeping candy slash in front of you.',
+  'w.leaf.d': 'A leaf flies out, pierces everything and returns.',
+  'w.bomb.d': 'Lobs cocoa bombs that explode in an area.',
+  'w.zap.d': 'Chain lightning jumping between enemies.',
+  'stat.dmg': 'Damage', 'stat.cd': 'Cooldown', 'stat.count': 'Quantity', 'stat.pierce': 'Pierce', 'stat.area': 'Area',
+  'stat.chain': 'Jumps', 'stat.strikes': 'Strikes', 'stat.double': 'Double swing', 'stat.spin': 'Spin speed',
+  'p.hp': 'Max HP', 'p.speed': 'Move speed', 'p.magnet': 'Pickup range', 'p.dmg': 'Damage', 'p.cd': 'Faster cooldown',
+  'p.area': 'Area', 'p.regen': 'HP regen', 'p.xp': 'XP gain', 'p.crit': 'Crit chance', 'p.coins': 'Coins earned',
+  'upg.vitality': 'Vitality', 'upg.strength': 'Strength', 'upg.swiftness': 'Swiftness', 'upg.haste': 'Haste',
+  'upg.magnet': 'Magnet', 'upg.wisdom': 'Wisdom', 'upg.greed': 'Greed', 'upg.luck': 'Luck',
+  'upg.title': 'Permanent Upgrades', 'upg.max': 'MAX', 'upg.lv': 'Lv {n}',
+  'lvl.up': 'Level up!', 'lvl.chest': 'Treasure!', 'lvl.pick': 'Choose one upgrade', 'lvl.new': 'NEW', 'lvl.lv': 'Lv {n}',
+  'lvl.reroll': 'Reroll', 'lvl.rerollAd': 'Reroll (ad)', 'lvl.heal': 'Tasty snack', 'lvl.healD': 'Restore 40% HP',
+  'lvl.coins': 'Gold pouch', 'lvl.coinsD': '+25 coins',
+  'pause.title': 'Paused', 'pause.resume': 'Resume', 'pause.quit': 'Quit run',
+  'quit.confirm': 'Quit this run? You keep the coins earned so far.',
+  'warn.elite': 'Elite incoming!', 'warn.swarm': 'Swarm!', 'warn.boss': 'BOSS: {n}',
+  'revive.title': 'Oh no!', 'revive.text': 'Get back up with half your health?', 'revive.ad': 'Revive (ad)', 'revive.free': 'Revive (VIP free)', 'revive.no': 'No thanks',
+  'res.win': 'Victory!', 'res.lose': 'Defeated', 'res.time': 'Time', 'res.kills': 'Defeated', 'res.level': 'Level', 'res.bosses': 'Bosses',
+  'res.coins': 'Coins earned', 'res.double': 'Double coins (ad)', 'res.doubled': 'Doubled!', 'res.vipx2': 'VIP x2', 'res.home': 'Home', 'res.again': 'Play again',
+  'res.unlock': 'New stage unlocked: {n}!',
+  'shop.title': 'Shop', 'shop.starter': 'Starter Pack', 'shop.vip': 'VIP Pass', 'shop.owned': 'Owned', 'shop.buy': 'Buy {p}',
+  'shop.starterD': '{c} coins + hero Pudding + Leaf Boomerang. One-time offer!',
+  'shop.vipD1': 'No forced ads, ever', 'shop.vipD2': 'Coins x2 after every run', 'shop.vipD3': '1 free revive per run', 'shop.vipD4': 'Free rerolls (4 per run)',
+  'shop.free': 'Free coins', 'shop.freeD': 'Watch an ad for +{c} coins ({n} left today)', 'shop.watch': 'Watch ad', 'shop.noMore': 'Come back tomorrow!',
+  'shop.restore': 'Restore purchases', 'shop.restored': 'Purchases restored', 'shop.nothing': 'No purchase to restore', 'shop.unavailable': 'Store unavailable right now',
+  'shop.thanks': 'Thank you for your support!', 'shop.fail': 'Purchase failed', 'shop.testNote': 'Test mode: purchases are simulated.',
+  'q.title': 'Quests', 'q.daily': 'Daily missions', 'q.achv': 'Achievements', 'q.claim': 'Claim', 'q.done': 'Done', 'q.login': 'Daily login', 'q.day': 'Day {n}',
+  'q.resets': 'Resets at midnight',
+  'm.kills': 'Defeat {n} enemies', 'm.level': 'Reach level {n} in a run', 'm.time': 'Survive {n} seconds in a run', 'm.bosses': 'Defeat {n} boss(es)',
+  'm.gems': 'Collect {n} gems', 'm.runs': 'Play {n} runs', 'm.wins': 'Win {n} run(s)', 'm.coins': 'Pick up {n} coins in the field',
+  'a.first_run': 'First steps|Play your first run', 'a.runs_25': 'Regular|Play 25 runs', 'a.runs_100': 'Addicted|Play 100 runs',
+  'a.kills_500': 'Pest control|Defeat 500 enemies', 'a.kills_5000': 'Exterminator|Defeat 5,000 enemies', 'a.kills_25000': 'Legend|Defeat 25,000 enemies',
+  'a.first_win': 'Sweet victory|Win a run', 'a.wins_10': 'Champion|Win 10 runs', 'a.boss_1': 'Boss buster|Defeat a boss', 'a.boss_25': 'Boss hunter|Defeat 25 bosses',
+  'a.level_15': 'Growing up|Reach level 15 in a run', 'a.level_25': 'Overpowered|Reach level 25 in a run', 'a.heroes_2': 'Team up|Own 2 heroes',
+  'a.heroes_all': 'Full squad|Own every hero', 'a.weapons_all': 'Arsenal|Own every weapon', 'a.meta_max': 'Maxed out|Max an upgrade',
+  'a.cave_win': 'Cave explorer|Win Choco Cave', 'a.frosty_win': 'Frost conqueror|Win Frosty Fizz', 'a.rich': 'Piggy bank|Earn 10,000 coins in total',
+  'a.revive_1': 'Second chance|Revive once', 'a.streak_7': 'Loyal friend|Reach a 7-day login streak', 'a.missions_10': 'Helper|Complete 10 daily missions',
+  'set.title': 'Settings', 'set.sound': 'Sound effects', 'set.music': 'Music', 'set.vibrate': 'Vibration', 'set.lang': 'Language',
+  'set.auto': 'Auto', 'set.privacy': 'Privacy options', 'set.policy': 'Privacy policy', 'set.reset': 'Reset progress', 'set.resetConfirm': 'Erase ALL progress? This cannot be undone.',
+  'set.version': 'Version {v}', 'set.close': 'Close',
+  'consent.title': 'Your privacy', 'consent.text': 'We use Google AdMob to show ads. In Europe you can choose how your data is used. (Test mode: this dialog is simulated.)',
+  'consent.accept': 'Accept', 'consent.refuse': 'Refuse', 'consent.close': 'Close',
+  'ad.title': 'Ad (test)', 'ad.text': 'A real ad would play here.', 'ad.skip': 'Close ad', 'ad.wait': 'Reward in {n}s…',
+  'buy.confirmTitle': 'Test purchase', 'buy.confirm': 'Simulate the purchase of {n}?', 'buy.ok': 'Buy', 'buy.cancel': 'Cancel',
+  'ok': 'OK', 'cancel': 'Cancel', 'yes': 'Yes', 'no': 'No', 'coins': 'coins', 'tut.move': 'Drag to move',
+};
+
+const FR = {
+  'app.tagline': 'Chaos mignon, survie sucrée !',
+  'nav.home': 'Accueil', 'nav.heroes': 'Héros', 'nav.upgrades': 'Boosts', 'nav.shop': 'Boutique', 'nav.quests': 'Quêtes',
+  'home.play': 'JOUER', 'home.best': 'Record : {t}', 'home.locked': 'Gagnez le niveau précédent pour le débloquer', 'home.vip': 'VIP',
+  'home.login': 'Cadeau du jour prêt !', 'home.hint': 'Glissez le doigt pour bouger. Votre héros attaque tout seul !',
+  'stage.meadow': 'Prairie Bonbon', 'stage.cave': 'Grotte Choco', 'stage.frosty': 'Givre Pétillant',
+  'hero.select': 'Choisir', 'hero.selected': 'Choisi', 'hero.buy': 'Débloquer', 'hero.starts': 'Arme de départ',
+  'trait.xp': "Gain d'XP", 'trait.speed': 'Vitesse', 'trait.hp': 'PV max', 'trait.area': 'Zone', 'trait.dmg': 'Dégâts',
+  'armory.title': 'Armurerie', 'armory.owned': 'Possédée', 'armory.buy': 'Acheter', 'heroes.title': 'Héros',
+  'w.wand.d': 'Étincelles magiques qui traquent les ennemis proches.',
+  'w.orbit.d': 'Des perles tournent autour de vous et frappent les ennemis.',
+  'w.slash.d': 'Un grand coup de bonbon en arc devant vous.',
+  'w.leaf.d': 'Une feuille part, traverse tout et revient.',
+  'w.bomb.d': 'Lance des bombes au cacao qui explosent en zone.',
+  'w.zap.d': "Foudre qui rebondit d'ennemi en ennemi.",
+  'stat.dmg': 'Dégâts', 'stat.cd': 'Recharge', 'stat.count': 'Quantité', 'stat.pierce': 'Perforation', 'stat.area': 'Zone',
+  'stat.chain': 'Rebonds', 'stat.strikes': 'Éclairs', 'stat.double': 'Double coup', 'stat.spin': 'Vitesse de rotation',
+  'p.hp': 'PV max', 'p.speed': 'Vitesse', 'p.magnet': "Portée d'aimant", 'p.dmg': 'Dégâts', 'p.cd': 'Recharge rapide',
+  'p.area': 'Zone', 'p.regen': 'Régénération', 'p.xp': "Gain d'XP", 'p.crit': 'Chance critique', 'p.coins': 'Pièces gagnées',
+  'upg.vitality': 'Vitalité', 'upg.strength': 'Force', 'upg.swiftness': 'Agilité', 'upg.haste': 'Célérité',
+  'upg.magnet': 'Aimant', 'upg.wisdom': 'Sagesse', 'upg.greed': 'Cupidité', 'upg.luck': 'Chance',
+  'upg.title': 'Améliorations permanentes', 'upg.max': 'MAX', 'upg.lv': 'Niv. {n}',
+  'lvl.up': 'Niveau supérieur !', 'lvl.chest': 'Trésor !', 'lvl.pick': 'Choisissez une amélioration', 'lvl.new': 'NOUVEAU', 'lvl.lv': 'Niv. {n}',
+  'lvl.reroll': 'Relancer', 'lvl.rerollAd': 'Relancer (pub)', 'lvl.heal': 'Bonne collation', 'lvl.healD': 'Rend 40 % des PV',
+  'lvl.coins': "Bourse d'or", 'lvl.coinsD': '+25 pièces',
+  'pause.title': 'Pause', 'pause.resume': 'Reprendre', 'pause.quit': 'Quitter la partie',
+  'quit.confirm': 'Quitter la partie ? Vous gardez les pièces gagnées jusqu\'ici.',
+  'warn.elite': 'Élite en approche !', 'warn.swarm': 'Nuée !', 'warn.boss': 'BOSS : {n}',
+  'revive.title': 'Oh non !', 'revive.text': 'Se relever avec la moitié de ses PV ?', 'revive.ad': 'Ressusciter (pub)', 'revive.free': 'Ressusciter (VIP gratuit)', 'revive.no': 'Non merci',
+  'res.win': 'Victoire !', 'res.lose': 'Défaite', 'res.time': 'Temps', 'res.kills': 'Vaincus', 'res.level': 'Niveau', 'res.bosses': 'Boss',
+  'res.coins': 'Pièces gagnées', 'res.double': 'Doubler les pièces (pub)', 'res.doubled': 'Doublé !', 'res.vipx2': 'VIP x2', 'res.home': 'Accueil', 'res.again': 'Rejouer',
+  'res.unlock': 'Nouveau niveau débloqué : {n} !',
+  'shop.title': 'Boutique', 'shop.starter': 'Pack de départ', 'shop.vip': 'Pass VIP', 'shop.owned': 'Acquis', 'shop.buy': 'Acheter {p}',
+  'shop.starterD': '{c} pièces + héros Pudding + Leaf Boomerang. Offre unique !',
+  'shop.vipD1': 'Aucune pub imposée, jamais', 'shop.vipD2': 'Pièces x2 après chaque partie', 'shop.vipD3': '1 résurrection gratuite par partie', 'shop.vipD4': 'Relances gratuites (4 par partie)',
+  'shop.free': 'Pièces gratuites', 'shop.freeD': 'Regardez une pub pour +{c} pièces ({n} restantes aujourd\'hui)', 'shop.watch': 'Voir la pub', 'shop.noMore': 'Revenez demain !',
+  'shop.restore': 'Restaurer les achats', 'shop.restored': 'Achats restaurés', 'shop.nothing': 'Aucun achat à restaurer', 'shop.unavailable': 'Boutique indisponible pour le moment',
+  'shop.thanks': 'Merci pour votre soutien !', 'shop.fail': "L'achat a échoué", 'shop.testNote': 'Mode test : les achats sont simulés.',
+  'q.title': 'Quêtes', 'q.daily': 'Missions du jour', 'q.achv': 'Succès', 'q.claim': 'Récupérer', 'q.done': 'Fait', 'q.login': 'Connexion quotidienne', 'q.day': 'Jour {n}',
+  'q.resets': 'Renouvelées à minuit',
+  'm.kills': 'Vaincre {n} ennemis', 'm.level': 'Atteindre le niveau {n} en une partie', 'm.time': 'Survivre {n} secondes en une partie', 'm.bosses': 'Vaincre {n} boss',
+  'm.gems': 'Ramasser {n} gemmes', 'm.runs': 'Jouer {n} parties', 'm.wins': 'Gagner {n} partie(s)', 'm.coins': 'Ramasser {n} pièces sur le terrain',
+  'a.first_run': 'Premiers pas|Jouer votre première partie', 'a.runs_25': 'Habitué|Jouer 25 parties', 'a.runs_100': 'Accro|Jouer 100 parties',
+  'a.kills_500': 'Dératisation|Vaincre 500 ennemis', 'a.kills_5000': 'Exterminateur|Vaincre 5 000 ennemis', 'a.kills_25000': 'Légende|Vaincre 25 000 ennemis',
+  'a.first_win': 'Douce victoire|Gagner une partie', 'a.wins_10': 'Champion|Gagner 10 parties', 'a.boss_1': 'Chasseur de boss|Vaincre un boss', 'a.boss_25': 'Traqueur de boss|Vaincre 25 boss',
+  'a.level_15': 'Ça grandit|Atteindre le niveau 15 en une partie', 'a.level_25': 'Surpuissant|Atteindre le niveau 25 en une partie', 'a.heroes_2': "Travail d'équipe|Posséder 2 héros",
+  'a.heroes_all': 'Équipe au complet|Posséder tous les héros', 'a.weapons_all': 'Arsenal|Posséder toutes les armes', 'a.meta_max': 'Au maximum|Maximiser une amélioration',
+  'a.cave_win': 'Explorateur|Gagner la Grotte Choco', 'a.frosty_win': 'Conquérant du givre|Gagner Givre Pétillant', 'a.rich': 'Tirelire|Gagner 10 000 pièces au total',
+  'a.revive_1': 'Seconde chance|Ressusciter une fois', 'a.streak_7': 'Fidèle|Série de connexion de 7 jours', 'a.missions_10': 'Serviable|Terminer 10 missions du jour',
+  'set.title': 'Réglages', 'set.sound': 'Effets sonores', 'set.music': 'Musique', 'set.vibrate': 'Vibrations', 'set.lang': 'Langue',
+  'set.auto': 'Auto', 'set.privacy': 'Options de confidentialité', 'set.policy': 'Politique de confidentialité', 'set.reset': 'Réinitialiser la progression', 'set.resetConfirm': 'Effacer TOUTE la progression ? Action irréversible.',
+  'set.version': 'Version {v}', 'set.close': 'Fermer',
+  'consent.title': 'Votre vie privée', 'consent.text': "Nous utilisons Google AdMob pour afficher des publicités. En Europe, vous choisissez l'usage de vos données. (Mode test : cette fenêtre est simulée.)",
+  'consent.accept': 'Accepter', 'consent.refuse': 'Refuser', 'consent.close': 'Fermer',
+  'ad.title': 'Pub (test)', 'ad.text': 'Une vraie pub serait diffusée ici.', 'ad.skip': 'Fermer la pub', 'ad.wait': 'Récompense dans {n} s…',
+  'buy.confirmTitle': 'Achat de test', 'buy.confirm': "Simuler l'achat de {n} ?", 'buy.ok': 'Acheter', 'buy.cancel': 'Annuler',
+  'ok': 'OK', 'cancel': 'Annuler', 'yes': 'Oui', 'no': 'Non', 'coins': 'pièces', 'tut.move': 'Glissez pour bouger',
+};
+
+const DICT = { en: EN, fr: FR };
+let lang = 'en';
+
+export function detectLang(pref) {
+  if (pref && DICT[pref]) return pref;
+  const n = (navigator.language || 'en').slice(0, 2).toLowerCase();
+  return DICT[n] ? n : 'en';
+}
+
+export function setLang(l) {
+  lang = DICT[l] ? l : 'en';
+  document.documentElement.lang = lang;
+}
+
+export const getLang = () => lang;
+
+export function t(key, vars) {
+  let s = DICT[lang][key] ?? EN[key] ?? key;
+  if (vars) for (const k in vars) s = s.replace(`{${k}}`, vars[k]);
+  return s;
+}
+
+export function fmtNum(n) {
+  return Math.round(n).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US');
+}
+
+export function fmtTime(sec) {
+  sec = Math.max(0, Math.floor(sec));
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+}
