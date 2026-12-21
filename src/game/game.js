@@ -1,7 +1,7 @@
 // Moteur de jeu pur (aucun accès DOM) : utilisé par le rendu Canvas et par la simulation d'équilibrage.
 import { mulberry32 } from './rng.js';
 import { Grid } from './grid.js';
-import { WEAPONS, WEAPON_ORDER, MAX_WEAPON_LEVEL, MAX_WEAPON_SLOTS } from '../data/weapons.js';
+import { WEAPONS, WEAPON_ORDER, MAX_WEAPON_LEVEL, MAX_WEAPON_SLOTS, EVO_LEVEL } from '../data/weapons.js';
 import { PASSIVES, PASSIVE_ORDER, MAX_PASSIVE_LEVEL, MAX_PASSIVE_SLOTS } from '../data/passives.js';
 import { HEROES, HERO_BASE } from '../data/heroes.js';
 import { ENEMIES, BOSSES } from '../data/enemies.js';
@@ -9,7 +9,7 @@ import { STAGES } from '../data/stages.js';
 import { updateWeapon, makeWeapon, refreshWeaponStats } from './arsenal.js';
 import { updateEnemy, updateBoss } from './enemyAI.js';
 
-export const XP_NEED = (level) => Math.round(4 + 2.2 * level + 0.1 * level * level);
+export const XP_NEED = (level) => Math.round(4 + 2.2 * level + 0.1 * level * level + 0.006 * level ** 3);
 
 export class Game {
   /**
@@ -296,12 +296,14 @@ export class Game {
   spawnBoss(b) {
     const def = BOSSES[b.id];
     const pos = this.spawnPos(Math.min(this.spawnR * 0.8, 330));
-    const hp = b.hp;
+    // PV ajustés au niveau atteint : un bon build garde un vrai combat, un build faible reste jouable
+    const expected = 5 + b.t / 16;
+    const hp = b.hp * Math.min(2.2, Math.max(0.65, this.p.level / expected));
     const e = {
       uid: this.uid++, id: b.id, def: { ...def, id: def.base, xp: 0 }, bossDef: def, boss: true, final: !!b.final,
       x: pos.x, y: pos.y, kx: 0, ky: 0, r: def.r, hp, maxHp: hp,
       speed: def.speed * this.speedScale(), dmg: def.dmg * this.dmgScale(),
-      dead: false, flash: 0, ph: 0, st: 0, tm: 3, dirx: 0, diry: 0, wcd: [0, 0, 0, 0, 0, 0, 0, 0],
+      dead: false, born: this.t, flash: 0, ph: 0, st: 0, tm: 3, dirx: 0, diry: 0, wcd: [0, 0, 0, 0, 0, 0, 0, 0],
       pt: def.patterns.map((_, i) => 2 + i * 1.5), stun: 0, dashT: 0, dashSt: 0, ang: 0, spiral: 0,
     };
     this.enemies.push(e);
@@ -319,6 +321,8 @@ export class Game {
       dmg *= 2;
       crit = true;
     }
+    // un boss s'épuise après 40 s de combat : évite les fins de partie interminables
+    if (e.boss) dmg *= 1 + Math.max(0, this.t - e.born - 40) / 20;
     e.hp -= dmg;
     e.flash = 0.1;
     if (kb && !e.boss) {
@@ -340,7 +344,7 @@ export class Game {
     this.emit('kill', { x: e.x, y: e.y, r: e.r, id: e.def.sprite || e.def.id, boss: e.boss });
     if (e.boss) {
       this.bossKills++;
-      if (this.boss === e) this.boss = null;
+      if (this.boss === e) this.boss = this.enemies.find((o) => o.boss && !o.dead) || null;
       this.dropGem(e.x, e.y, 20 * this.stage.xpMult);
       this.dropPickup('chest', e.x, e.y, 1);
       this.dropPickup('heart', e.x + 24, e.y, 1);
@@ -639,8 +643,18 @@ export class Game {
         this.pendingChests--;
         this.chestPick = true;
       }
-      this.state = 'levelup';
       this.choices = this.rollChoices(3);
+      if (this.choices.every((c) => c.kind === 'heal' || c.kind === 'coins')) {
+        // build complet : bonus automatique, sans interrompre la partie
+        const p = this.p;
+        p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.15);
+        this.coins += 5;
+        this.choices = [];
+        this.chestPick = false;
+        this.emit('heal', { x: p.x, y: p.y });
+        return;
+      }
+      this.state = 'levelup';
       this.emit('levelup', { level: this.p.level });
     }
   }
@@ -666,7 +680,9 @@ export class Game {
         if (!p.passives[id]) cands.push({ kind: 'passive', id, level: 1, w: 2 });
       }
     }
-    const out = [];
+    // une évolution disponible est toujours proposée en premier
+    const evo = p.weapons.find((w) => w.level === MAX_WEAPON_LEVEL && p.passives[WEAPONS[w.id].evo.with]);
+    const out = evo ? [{ kind: 'weapon', id: evo.id, level: EVO_LEVEL, evo: true }] : [];
     while (out.length < n && cands.length) {
       let total = 0;
       for (const c of cands) total += c.w;
@@ -710,6 +726,10 @@ export class Game {
       p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.4);
     } else if (c.kind === 'coins') {
       this.coins += 25;
+    }
+    if (c.evo) {
+      this.shake = 8;
+      this.emit('evolve', { id: c.id, x: p.x, y: p.y });
     }
     this.chestPick = false;
     this.choices = [];

@@ -1,6 +1,8 @@
 // Bot de test : esquive les ennemis, ramasse les gemmes, choisit les améliorations.
 // Utilisé par la simulation d'équilibrage (Node) et par les tests Playwright (mode autoplay).
 
+import { WEAPONS } from '../data/weapons.js';
+
 export function botInput(g, skill = 1) {
   const p = g.p;
   let fx = 0;
@@ -91,10 +93,12 @@ export function botInput(g, skill = 1) {
 
 export function botChoose(g) {
   const sc = g.choices.map((c) => {
+    if (c.evo) return 9;
     if (c.kind === 'weapon') return c.level === 1 ? 5 : 4 + c.level * 0.1;
     if (c.kind === 'passive') {
       const pr = { power: 3.4, quick: 3.2, heart: 3, sneaker: 2.4, regen: 2, magnet: 2, bubble: 2.6, wisdom: 2.2, clover: 2.2 };
-      return pr[c.id] || 2;
+      const pairs = g.p.weapons.some((w) => WEAPONS[w.id].evo.with === c.id && !g.p.passives[c.id]);
+      return (pr[c.id] || 2) + (pairs ? 2 : 0);
     }
     return 0.5;
   });

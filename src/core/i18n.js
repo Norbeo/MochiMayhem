@@ -2,7 +2,7 @@
 const EN = {
   'app.tagline': 'Cute chaos, sweet survival!',
   'nav.home': 'Home', 'nav.heroes': 'Heroes', 'nav.upgrades': 'Upgrades', 'nav.shop': 'Shop', 'nav.quests': 'Quests',
-  'home.play': 'PLAY', 'home.best': 'Best: {t}', 'home.locked': 'Win the previous stage to unlock', 'home.vip': 'VIP',
+  'home.play': 'PLAY', 'home.best': 'Best: {t}', 'home.locked': 'Win the previous world', 'home.vip': 'VIP',
   'home.login': 'Daily gift ready!', 'home.hint': 'Drag anywhere to move. Your hero attacks by itself!',
   'stage.meadow': 'Candy Meadow', 'stage.cave': 'Choco Cave', 'stage.frosty': 'Frosty Fizz',
   'hero.select': 'Select', 'hero.selected': 'Selected', 'hero.buy': 'Unlock', 'hero.starts': 'Starts with',
@@ -27,10 +27,10 @@ const EN = {
   'pause.title': 'Paused', 'pause.resume': 'Resume', 'pause.quit': 'Quit run',
   'quit.confirm': 'Quit this run? You keep the coins earned so far.',
   'warn.elite': 'Elite incoming!', 'warn.swarm': 'Swarm!', 'warn.boss': 'BOSS: {n}',
-  'revive.title': 'Oh no!', 'revive.text': 'Get back up with half your health?', 'revive.ad': 'Revive (ad)', 'revive.free': 'Revive (VIP free)', 'revive.no': 'No thanks',
+  'revive.title': 'Oh no!', 'revive.text': 'Get back up and keep fighting?', 'revive.ad': 'Revive (ad)', 'revive.free': 'Revive (VIP free)', 'revive.no': 'No thanks',
   'res.win': 'Victory!', 'res.lose': 'Defeated', 'res.time': 'Time', 'res.kills': 'Defeated', 'res.level': 'Level', 'res.bosses': 'Bosses',
   'res.coins': 'Coins earned', 'res.double': 'Double coins (ad)', 'res.doubled': 'Doubled!', 'res.vipx2': 'VIP x2', 'res.home': 'Home', 'res.again': 'Play again',
-  'res.unlock': 'New stage unlocked: {n}!',
+  'res.unlock': 'New world: {n}!',
   'shop.title': 'Shop', 'shop.starter': 'Starter Pack', 'shop.vip': 'VIP Pass', 'shop.owned': 'Owned', 'shop.buy': 'Buy {p}',
   'shop.starterD': '{c} coins + hero Pudding + Leaf Boomerang. One-time offer!',
   'shop.vipD1': 'No forced ads, ever', 'shop.vipD2': 'Coins x2 after every run', 'shop.vipD3': '1 free revive per run', 'shop.vipD4': 'Free rerolls (4 per run)',
@@ -56,12 +56,13 @@ const EN = {
   'ad.title': 'Ad (test)', 'ad.text': 'A real ad would play here.', 'ad.skip': 'Close ad', 'ad.wait': 'Reward in {n}s…',
   'buy.confirmTitle': 'Test purchase', 'buy.confirm': 'Simulate the purchase of {n}?', 'buy.ok': 'Buy', 'buy.cancel': 'Cancel',
   'ok': 'OK', 'cancel': 'Cancel', 'yes': 'Yes', 'no': 'No', 'coins': 'coins', 'tut.move': 'Drag to move',
+  "home.new": "Not cleared yet", "home.cleared": "Cleared · best {t}", "lvl.evo": "EVOLUTION", "lvl.evoWith": "Evolves with {n}", "lvl.evoFor": "Evolves {n}", "lvl.max": "MAX", "evo.done": "{n}!", "pause.build": "Your build", "res.next": "{n} coins to go: {w}", "res.can": "You can afford: {w}", "ad.none": "No ad available right now", "quit.yes": "Quit",
 };
 
 const FR = {
   'app.tagline': 'Chaos mignon, survie sucrée !',
   'nav.home': 'Accueil', 'nav.heroes': 'Héros', 'nav.upgrades': 'Boosts', 'nav.shop': 'Boutique', 'nav.quests': 'Quêtes',
-  'home.play': 'JOUER', 'home.best': 'Record : {t}', 'home.locked': 'Gagnez le niveau précédent pour le débloquer', 'home.vip': 'VIP',
+  'home.play': 'JOUER', 'home.best': 'Record : {t}', 'home.locked': 'Gagnez le monde précédent', 'home.vip': 'VIP',
   'home.login': 'Cadeau du jour prêt !', 'home.hint': 'Glissez le doigt pour bouger. Votre héros attaque tout seul !',
   'stage.meadow': 'Prairie Bonbon', 'stage.cave': 'Grotte Choco', 'stage.frosty': 'Givre Pétillant',
   'hero.select': 'Choisir', 'hero.selected': 'Choisi', 'hero.buy': 'Débloquer', 'hero.starts': 'Arme de départ',
@@ -86,10 +87,10 @@ const FR = {
   'pause.title': 'Pause', 'pause.resume': 'Reprendre', 'pause.quit': 'Quitter la partie',
   'quit.confirm': 'Quitter la partie ? Vous gardez les pièces gagnées jusqu\'ici.',
   'warn.elite': 'Élite en approche !', 'warn.swarm': 'Nuée !', 'warn.boss': 'BOSS : {n}',
-  'revive.title': 'Oh non !', 'revive.text': 'Se relever avec la moitié de ses PV ?', 'revive.ad': 'Ressusciter (pub)', 'revive.free': 'Ressusciter (VIP gratuit)', 'revive.no': 'Non merci',
+  'revive.title': 'Oh non !', 'revive.text': 'Se relever et continuer le combat ?', 'revive.ad': 'Ressusciter (pub)', 'revive.free': 'Ressusciter (VIP gratuit)', 'revive.no': 'Non merci',
   'res.win': 'Victoire !', 'res.lose': 'Défaite', 'res.time': 'Temps', 'res.kills': 'Vaincus', 'res.level': 'Niveau', 'res.bosses': 'Boss',
   'res.coins': 'Pièces gagnées', 'res.double': 'Doubler les pièces (pub)', 'res.doubled': 'Doublé !', 'res.vipx2': 'VIP x2', 'res.home': 'Accueil', 'res.again': 'Rejouer',
-  'res.unlock': 'Nouveau niveau débloqué : {n} !',
+  'res.unlock': 'Nouveau monde : {n} !',
   'shop.title': 'Boutique', 'shop.starter': 'Pack de départ', 'shop.vip': 'Pass VIP', 'shop.owned': 'Acquis', 'shop.buy': 'Acheter {p}',
   'shop.starterD': '{c} pièces + héros Pudding + Leaf Boomerang. Offre unique !',
   'shop.vipD1': 'Aucune pub imposée, jamais', 'shop.vipD2': 'Pièces x2 après chaque partie', 'shop.vipD3': '1 résurrection gratuite par partie', 'shop.vipD4': 'Relances gratuites (4 par partie)',
@@ -115,6 +116,7 @@ const FR = {
   'ad.title': 'Pub (test)', 'ad.text': 'Une vraie pub serait diffusée ici.', 'ad.skip': 'Fermer la pub', 'ad.wait': 'Récompense dans {n} s…',
   'buy.confirmTitle': 'Achat de test', 'buy.confirm': "Simuler l'achat de {n} ?", 'buy.ok': 'Acheter', 'buy.cancel': 'Annuler',
   'ok': 'OK', 'cancel': 'Annuler', 'yes': 'Oui', 'no': 'Non', 'coins': 'pièces', 'tut.move': 'Glissez pour bouger',
+  "home.new": "Pas encore gagné", "home.cleared": "Gagné · record {t}", "lvl.evo": "ÉVOLUTION", "lvl.evoWith": "Évolue avec {n}", "lvl.evoFor": "Fait évoluer {n}", "lvl.max": "MAX", "evo.done": "{n} !", "pause.build": "Votre équipement", "res.next": "Encore {n} pièces pour : {w}", "res.can": "Vous pouvez acheter : {w}", "ad.none": "Aucune pub disponible pour l'instant", "quit.yes": "Quitter",
 };
 
 const DICT = { en: EN, fr: FR };
@@ -136,6 +138,7 @@ export const getLang = () => lang;
 export function t(key, vars) {
   let s = DICT[lang][key] ?? EN[key] ?? key;
   if (vars) for (const k in vars) s = s.replace(`{${k}}`, vars[k]);
+  if (lang === 'fr') s = s.replace(/ ([!?:;%])/g, '\u00a0$1'); // espace insécable avant la ponctuation double
   return s;
 }
 

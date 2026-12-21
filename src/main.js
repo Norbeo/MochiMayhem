@@ -4,7 +4,7 @@ import { app } from './app.js';
 import { CONFIG } from './config.js';
 import { loadSave, persist, persistNow, todayStr } from './core/storage.js';
 import { t, setLang, detectLang } from './core/i18n.js';
-import { unlockAudio, setAudioPrefs, startMusic, stopMusic, sfx, vibrate } from './core/audio.js';
+import { unlockAudio, setAudioPrefs, startMusic, stopMusic, sfx, vibrate, suspendAudio } from './core/audio.js';
 import { Input } from './core/input.js';
 import { Game } from './game/game.js';
 import { botInput, botChoose } from './game/bot.js';
@@ -12,19 +12,34 @@ import { buildSprites } from './render/sprites.js';
 import { Renderer } from './render/renderer.js';
 import { STAGES, STAGE_ORDER } from './data/stages.js';
 import { HEROES } from './data/heroes.js';
+import { WEAPONS } from './data/weapons.js';
 import { preloadArt } from './art.js';
-import { $, applyI18n, toast } from './ui/dom.js';
-import { initMenu, renderAll } from './ui/screens.js';
-import { initRun, showHud, updateHud, banner, hurtFlash, showTutorial, showLevelUp, showPause, showRevive, showResult, hideOverlay, markDoubled, rerollsLeft } from './ui/run.js';
+import { $, applyI18n, toast, modal, closeModal } from './ui/dom.js';
+import { initMenu, renderAll, showTab } from './ui/screens.js';
+import { initRun, showHud, updateHud, banner, bossBanner, hurtFlash, showTutorial, showLevelUp, showPause, showRevive, showResult, hideOverlay, markDoubled, rerollsLeft } from './ui/run.js';
 import { installMocks } from './ui/mocks.js';
 import { initIap, hasVip } from './services/iap.js';
-import { initAds, showRewarded, maybeShowInterstitial } from './services/ads.js';
+import { initAds, showRewarded, rewardedAvailable, maybeShowInterstitial } from './services/ads.js';
 import { isNative } from './services/platform.js';
 import { currentBonus, unlockedWeapons, stageUnlocked, runReward, applyRun, applyEntitlements } from './meta/progress.js';
 import { ensureDaily, updateMissions, refreshLogin } from './meta/missions.js';
 
 const flow = { level: false, dead: false, finished: false, result: null };
 let last = 0;
+
+// Une seule pub récompensée à la fois : un double appui ne doit jamais donner deux récompenses.
+let adBusy = false;
+async function watchAd(placement) {
+  if (adBusy) return false;
+  adBusy = true;
+  try {
+    const ok = await showRewarded(placement);
+    if (!ok && !rewardedAvailable()) toast(t('ad.none'));
+    return ok;
+  } finally {
+    adBusy = false;
+  }
+}
 
 // ---------------------------------------------------------------- démarrage d'une partie
 function startRun() {
@@ -100,7 +115,7 @@ function finishRun(g) {
   const unlocked = after.find((s) => !before.includes(s)) || null;
   persistNow();
   flow.result = { summary, base: rw.base, coins, vip, doubled: false };
-  showResult({ won: summary.won, summary, coins, vip, unlockedStage: unlocked, canDouble: !vip && app.renderer && true });
+  showResult({ won: summary.won, summary, coins, vip, unlockedStage: unlocked, canDouble: !vip && rewardedAvailable() });
   sfx(summary.won ? 'win' : 'lose');
   stopMusic();
   renderAll();
@@ -114,12 +129,18 @@ Object.assign(app.actions, {
     if (app.mode !== 'run' || !app.game || app.paused || app.game.state !== 'run') return;
     app.paused = true;
     app.input.setEnabled(false);
-    showPause();
+    showPause(app.game);
   },
   resume() {
     app.paused = false;
+    if (app.game) app.game.p.inv = Math.max(app.game.p.inv, 0.8); // le temps de reposer le doigt
     app.input.setEnabled(true);
     hideOverlay();
+  },
+  async askQuit() {
+    const yes = await modal({ title: t('pause.quit'), body: `<p>${t('quit.confirm')}</p>`, buttons: [{ label: t('pause.resume'), value: false }, { label: t('quit.yes'), cls: 'white', value: true }] });
+    if (yes) app.actions.quitRun();
+    else app.actions.resume();
   },
   quitRun() {
     app.paused = false;
@@ -142,8 +163,8 @@ Object.assign(app.actions, {
     const g = app.game;
     if (!g || g.state !== 'levelup' || rerollsLeft(g) <= 0) return;
     if (!hasVip()) {
-      const ok = await showRewarded('reroll');
-      if (!ok) return;
+      const ok = await watchAd('reroll');
+      if (!ok || g !== app.game || g.state !== 'levelup') return;
     }
     g.reroll();
     showLevelUp(g);
@@ -152,8 +173,8 @@ Object.assign(app.actions, {
     const g = app.game;
     if (!g || g.state !== 'dead') return;
     if (!hasVip()) {
-      const ok = await showRewarded('revive');
-      if (!ok) return;
+      const ok = await watchAd('revive');
+      if (!ok || g !== app.game || g.state !== 'dead' || flow.finished) return;
     }
     g.revive();
     flow.dead = false;
@@ -168,8 +189,8 @@ Object.assign(app.actions, {
   async doubleCoins() {
     const r = flow.result;
     if (!r || r.doubled) return;
-    const ok = await showRewarded('double');
-    if (!ok) return;
+    const ok = await watchAd('double');
+    if (!ok || r.doubled) return;
     r.doubled = true;
     app.save.coins += r.coins;
     app.save.stats.coinsEarned += r.coins;
@@ -200,9 +221,13 @@ function onGameEvent(ev) {
     case 'magnet': sfx('magnet'); break;
     case 'chest': sfx('chest'); break;
     case 'levelup': sfx('levelup'); break;
+    case 'evolve':
+      sfx('evolve');
+      banner(`${WEAPONS[ev.id].evo.icon} ${t('evo.done', { n: WEAPONS[ev.id].evo.name })}`);
+      break;
     case 'boss':
       sfx('boss');
-      banner(t('warn.boss', { n: ev.name }));
+      bossBanner(ev.id, ev.name);
       break;
     case 'warn':
       sfx('warn');
@@ -224,7 +249,11 @@ function frame(ts) {
       const n = Math.max(1, app.timeScale | 0);
       g.fxOn = n === 1;
       for (let i = 0; i < n; i++) {
-        if (g.state === 'levelup' && app.autoplay) botChoose(g);
+        if (g.state === 'levelup' && app.autoplay) {
+          botChoose(g);
+          flow.level = false;
+          hideOverlay();
+        }
         if (g.state !== 'run') break;
         if (app.autoplay) botInput(g);
         else {
@@ -243,7 +272,7 @@ function frame(ts) {
     if (g.state === 'dead' && !flow.dead && !flow.finished) {
       flow.dead = true;
       app.input.setEnabled(false);
-      if (g.revivesUsed < 1 && (hasVip() || true)) showRevive(g);
+      if (g.revivesUsed < 1 && (hasVip() || rewardedAvailable())) showRevive(g);
       else finishRun(g);
     }
     if (g.state === 'won' && !flow.finished && !flow.winTimer) {
@@ -296,8 +325,10 @@ async function boot() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       app.actions.pause();
+      suspendAudio(true);
       persistNow();
     } else {
+      suspendAudio(false);
       ensureDaily(app.save);
       refreshLogin(app.save);
       if (app.mode === 'menu') renderAll();
@@ -322,13 +353,16 @@ async function boot() {
         if (app.mode === 'run') {
           if (app.paused) app.actions.resume();
           else app.actions.pause();
-        }
+        } else if (!$('#modal').classList.contains('hidden')) closeModal();
+        else if (app.tab !== 'home') showTab('home');
+        else App.minimizeApp();
       });
       App.addListener('appStateChange', ({ isActive }) => {
         if (!isActive) {
           app.actions.pause();
           persistNow();
         }
+        suspendAudio(!isActive);
       });
     });
     import('@capacitor/status-bar').then(({ StatusBar }) => StatusBar.hide?.()).catch(() => {});

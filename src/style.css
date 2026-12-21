@@ -140,7 +140,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .bar.boss i { background: linear-gradient(180deg, #ff9db4, #ff3b6b); }
 .bar span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; font-weight: 800; line-height: 1; color: #fff; -webkit-text-stroke: 3px var(--ol); paint-order: stroke fill; }
 .bar.boss { height: 22px; }
-.banner { position: absolute; top: 26%; left: 0; right: 0; text-align: center; font-size: 34px; font-weight: 800; color: #fff; -webkit-text-stroke: 7px var(--ol); paint-order: stroke fill; opacity: 0; transform: scale(.7); pointer-events: none; }
+.banner { position: absolute; top: calc(108px + var(--sat)); left: 0; right: 0; text-align: center; font-size: 34px; font-weight: 800; color: #fff; -webkit-text-stroke: 7px var(--ol); paint-order: stroke fill; opacity: 0; transform: scale(.7); pointer-events: none; }
 .banner.show { animation: ban 2.2s ease-out forwards; }
 @keyframes ban { 0% { opacity: 0; transform: scale(.6); } 12% { opacity: 1; transform: scale(1.08); } 20% { transform: scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: scale(1) translateY(-14px); } }
 .tutorial { position: absolute; left: 0; right: 0; bottom: 18%; text-align: center; font-size: 24px; font-weight: 800; color: #fff; -webkit-text-stroke: 6px var(--ol); paint-order: stroke fill; animation: pulse 1.2s infinite; }
@@ -152,7 +152,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 #modal { z-index: 12; background: rgba(74,44,90,.65); }
 .panel { width: 100%; max-width: 440px; background: var(--cream); border: 4px solid var(--ol); border-radius: 26px; box-shadow: 0 8px 0 var(--ol); padding: 14px 14px 16px; text-align: center; animation: pop .25s ease-out; max-height: 100%; overflow-y: auto; touch-action: pan-y; }
 @keyframes pop { 0% { transform: scale(.85); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-.panel h1 { margin: 0 0 4px; font-size: 34px; font-weight: 800; color: var(--pink-d); text-shadow: 0 3px 0 #fff; line-height: 1.05; }
+.panel h1 { margin: 0 0 4px; font-size: 30px; text-wrap: balance; font-weight: 800; color: var(--pink-d); text-shadow: 0 3px 0 #fff; line-height: 1.05; }
 .panel h1.win { color: #e8a91d; }
 .panel .btns { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; align-items: stretch; }
 .panel .btns.h { flex-direction: row; justify-content: center; }
@@ -179,3 +179,42 @@ select.sel { font: inherit; font-weight: 800; border: 3px solid var(--ol); borde
 #toast { position: absolute; left: 50%; bottom: calc(90px + var(--sab)); transform: translate(-50%, 20px); background: var(--ol); color: #fff; padding: 6px 18px; border-radius: 999px; font-weight: 800; opacity: 0; transition: .25s; z-index: 20; pointer-events: none; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
 #toast.on { opacity: 1; transform: translate(-50%, 0); }
 .adfake { background: linear-gradient(135deg, #7fe3ff, #d6b7ff); border: 3px dashed var(--ol); border-radius: 18px; height: 150px; display: grid; place-items: center; font-size: 22px; font-weight: 800; margin: 8px 0; }
+
+/* Finitions : équipement, évolutions, alerte PV, illustrations */
+.ico-pause { width: 14px; height: 16px; border: solid var(--ol); border-width: 0 5px; }
+.build { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 12px; }
+.build span { position: relative; width: 36px; height: 36px; display: grid; place-items: center; font-size: 19px; background: #ffe6f1; border: 2.5px solid var(--ol); border-radius: 11px; }
+.build span.pas { background: #e6f0ff; border-radius: 50%; }
+.build span.evo { background: var(--gold); }
+.build i { position: absolute; right: -5px; bottom: -6px; min-width: 17px; padding: 0 3px; border-radius: 9px; background: var(--ol); color: #fff; font: 800 11px/16px 'Baloo 2', sans-serif; text-align: center; }
+.choice .ch { font-size: 12.5px; font-weight: 800; color: var(--pink-d); line-height: 1.2; margin-top: 2px; }
+.choice.evo { background: linear-gradient(120deg, #fff3a6, #ffd1e8); outline: 4px solid var(--gold); }
+.choice .cl.evo { background: var(--gold-d); }
+.chip.unlock { display: inline-block; background: var(--gold); font-size: 15px; padding: 2px 12px; margin-top: 2px; }
+.goal { margin: 6px 4px 0; }
+.goal small { font-size: 13px; opacity: .85; }
+#lowhp { position: absolute; inset: 0; pointer-events: none; z-index: 3; opacity: 0; background: radial-gradient(circle, rgba(255,60,100,0) 55%, rgba(255,40,90,.5) 100%); }
+#lowhp.on { animation: low 1s ease-in-out infinite; }
+@keyframes low { 0%, 100% { opacity: .35; } 50% { opacity: .95; } }
+.banner img { display: block; height: 104px; margin: 0 auto 2px; filter: drop-shadow(0 4px 0 rgba(74,44,90,.35)); border-radius: 22px; }
+#menu { background-size: cover; background-position: center top; }
+.framed { border: 3px solid var(--ol); border-radius: 18px; object-fit: cover !important; background: #fff; }
+.hero-card img.framed { height: 78px; }
+.hero-stage.has-art::after { display: none; }
+.hero-stage.has-art { place-items: end center; }
+.hero-tile { width: 92px; height: 92px; border-radius: 20px; border: 4px solid var(--ol); background: var(--cream); box-shadow: 0 5px 0 var(--ol); overflow: hidden; padding: 0; }
+.hero-tile img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.stage-pick .nm { min-width: 200px; }
+.stage-pick .nm.thumb { background-size: cover; background-position: center; color: #fff; padding-top: 26px; -webkit-text-stroke: 4px var(--ol); paint-order: stroke fill; }
+.stage-pick .nm.thumb small { opacity: 1; }
+@media (max-height: 700px) {
+  .logo .l1 { font-size: 46px; } .logo .l2 { font-size: 40px; }
+  .hero-stage { min-height: 110px; }
+  .btn.play { font-size: 32px; padding: 2px 54px; }
+  .choice { padding: 5px 10px; } .choice .ci { width: 44px; height: 44px; font-size: 26px; }
+  .panel h1 { font-size: 26px; }
+}
+@media (prefers-reduced-motion: reduce) { .btn.play, .hero-big, #lowhp.on { animation: none; } #lowhp.on { opacity: .7; } }
+.hero-stage.has-art { padding-bottom: 10px; }
+.panel .btns.h .btn { white-space: nowrap; padding-inline: 8px; }
+@media (max-width: 380px) { .panel .btn { font-size: 17px; padding-inline: 10px; } }

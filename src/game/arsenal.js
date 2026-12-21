@@ -58,7 +58,7 @@ export function updateWeapon(g, w, dt) {
         if (i >= n) a += (i - n + 1) * 0.2 * (i % 2 ? 1 : -1);
         g.shots.push({
           kind: 'bolt', x: p.x, y: p.y, vx: Math.cos(a) * 270, vy: Math.sin(a) * 270, dmg: s.dmg, r: 6,
-          life: 1.6, pierce: s.pierce, hits: [], tgt: null, tt: 0, dead: false,
+          life: 1.6, pierce: s.pierce, evo: w.level > 6, hits: [], tgt: null, tt: 0, dead: false,
         });
       }
       break;
@@ -118,7 +118,7 @@ export function updateWeapon(g, w, dt) {
         const a = base + (i * Math.PI * 2) / s.count;
         g.shots.push({
           kind: 'leaf', x: p.x, y: p.y, vx: Math.cos(a) * 210, vy: Math.sin(a) * 210, sp: 210, dmg: s.dmg, r: 10,
-          dist: s.dist, trav: 0, out: true, life: 5, spin: 0, widx: w.idx, dead: false,
+          dist: s.dist, trav: 0, out: true, life: 5, evo: w.level > 6, spin: 0, widx: w.idx, dead: false,
         });
       }
       break;

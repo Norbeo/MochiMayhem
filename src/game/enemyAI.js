@@ -132,6 +132,13 @@ export function updateBoss(g, e, dt) {
   const dx = p.x - e.x;
   const dy = p.y - e.y;
   const d = Math.hypot(dx, dy) || 1;
+  // distancé par le joueur : le boss revient au bord de l'écran au lieu de rester perdu derrière
+  if (d > g.spawnR * 1.5 && e.dashSt === 0 && e.stun <= 0) {
+    const pos = g.spawnPos(g.spawnR * 0.85);
+    e.x = pos.x;
+    e.y = pos.y;
+    return;
+  }
   const nx = dx / d;
   const ny = dy / d;
   e.fx = nx;

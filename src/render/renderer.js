@@ -41,6 +41,37 @@ export class Renderer {
     this.view = { w: c.width / this.scale, h: c.height / this.scale };
   }
 
+  /** Flèche au bord de l'écran vers un boss ou un coffre hors champ. */
+  drawPointer(x, y, cx, cy, vw, vh, col) {
+    const mx = vw / 2 - 24;
+    const my = vh / 2;
+    const dx = x - cx;
+    const dy = y - cy;
+    const top = my - 96; // sous les barres du HUD
+    const bot = my - 28;
+    if (Math.abs(dx) < vw / 2 + 10 && dy > -top - 30 && dy < my + 10) return;
+    const k = Math.min(mx / (Math.abs(dx) || 1), (dy < 0 ? top : bot) / (Math.abs(dy) || 1));
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.translate(cx + dx * k, cy + dy * k);
+    ctx.rotate(Math.atan2(dy, dx));
+    const s = 1 + Math.sin(this.time * 7) * 0.12;
+    ctx.scale(s, s);
+    ctx.beginPath();
+    ctx.moveTo(15, 0);
+    ctx.lineTo(-9, -12);
+    ctx.lineTo(-4, 0);
+    ctx.lineTo(-9, 12);
+    ctx.closePath();
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = OL;
+    ctx.stroke();
+    ctx.fillStyle = col;
+    ctx.fill();
+    ctx.restore();
+  }
+
   setStage(stage) {
     this.stageId = stage.id;
     this.stage = stage;
@@ -118,6 +149,14 @@ export class Renderer {
           break;
         case 'heal':
           for (let k = 0; k < 6; k++) this.fx.push({ k: 'star', x: ev.x + (Math.random() - 0.5) * 20, y: ev.y, vx: 0, vy: -50, t: 0, d: 0.6, r: 4, col: '#ff8fb8' });
+          break;
+        case 'evolve':
+          for (let k = 0; k < 28; k++) {
+            const a = (k / 28) * 6.283;
+            const sp = 110 + (k % 3) * 60;
+            this.fx.push({ k: 'star', x: ev.x, y: ev.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, d: 0.9, r: 7, col: ['#ffd84a', '#ff9ec7', '#9fd4ff'][k % 3] });
+          }
+          this.fx.push({ k: 'ring', x: ev.x, y: ev.y, t: 0, d: 0.8, r: 160, col: '#ffd84a' });
           break;
         case 'revive':
           this.fx.push({ k: 'ring', x: ev.x, y: ev.y, t: 0, d: 0.7, r: 220, col: '#ffffff' });
@@ -209,12 +248,14 @@ export class Renderer {
         for (let i = 0; i < w.pearls.length; i++) {
           const pr = w.pearls[i];
           ctx.beginPath();
-          ctx.arc(pr.x, pr.y + 1.5, 8, 0, 7);
+          const evo = w.level > 6;
+          const R = evo ? 10 : 8;
+          ctx.arc(pr.x, pr.y + 1.5, R, 0, 7);
           ctx.fillStyle = 'rgba(0,0,0,.12)';
           ctx.fill();
           ctx.beginPath();
-          ctx.arc(pr.x, pr.y, 8, 0, 7);
-          ctx.fillStyle = '#7a4a35';
+          ctx.arc(pr.x, pr.y, R, 0, 7);
+          ctx.fillStyle = evo ? '#9a6bff' : '#7a4a35';
           ctx.fill();
           ctx.lineWidth = 2;
           ctx.strokeStyle = OL;
@@ -232,13 +273,15 @@ export class Renderer {
         ctx.save();
         ctx.translate(s.x, s.y);
         ctx.rotate(T * 9);
-        ctx.drawImage(S.shot.bolt.c, -10, -10, 20, 20);
+        const z = s.evo ? 15 : 10;
+        ctx.drawImage(S.shot.bolt.c, -z, -z, z * 2, z * 2);
         ctx.restore();
       } else if (s.kind === 'leaf') {
         ctx.save();
         ctx.translate(s.x, s.y);
         ctx.rotate(s.spin);
-        ctx.drawImage(S.shot.leaf.c, -12, -12, 24, 24);
+        const z = s.evo ? 17 : 12;
+        ctx.drawImage(S.shot.leaf.c, -z, -z, z * 2, z * 2);
         ctx.restore();
       } else if (s.kind === 'bomb') {
         this.shadow(s.x, s.y + 4, 8, 0.2);
@@ -260,6 +303,8 @@ export class Renderer {
 
     // effets
     this.drawFx(dt);
+    for (const e of g.enemies) if (e.boss && !e.dead) this.drawPointer(e.x, e.y, cx, cy, vw, vh, '#ff3b6b');
+    for (const k2 of g.pickups) if (k2.kind === 'chest') this.drawPointer(k2.x, k2.y, cx, cy, vw, vh, '#ffd84a');
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 

@@ -96,8 +96,6 @@ export async function maybeShowInterstitial() {
   const save = loadSave();
   const A = CONFIG.ads;
   if (hasVip()) return false;
-  save.ads.runsSinceInter++;
-  persist();
   if (save.ads.totalRuns < A.interstitialMinRuns) return false;
   if (save.ads.runsSinceInter < A.interstitialEveryRuns) return false;
   if (Date.now() - save.ads.lastInterAt < A.interstitialMinGapMs) return false;

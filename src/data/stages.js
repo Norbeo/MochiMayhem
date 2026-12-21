@@ -33,7 +33,7 @@ export const STAGES = {
     id: 'cave', name: 'Choco Cave',
     colors: { base: '#d9b99a', alt: '#cfab8a', deco: ['#8a5a3b', '#ffd27a', '#f2e3d0'], edge: '#b98f6b' },
     dens0: 8, densK: 0.55, cap: 235,
-    hpK: 1.7, dmgK: 0.95, speedK: 0.3, xpMult: 1.15, coinMult: 1.4,
+    hpK: 1.9, dmgK: 1.0, speedK: 0.3, xpMult: 1.15, coinMult: 1.4,
     pools: [
       { from: 0, w: { gumdrop: 6, lemonlet: 4, pickleton: 3 } },
       { from: 30, w: { gumdrop: 4, lemonlet: 4, pickleton: 3, bat: 3, cupcake: 2 } },
@@ -58,7 +58,7 @@ export const STAGES = {
     id: 'frosty', name: 'Frosty Fizz',
     colors: { base: '#d6ecff', alt: '#c6e2fb', deco: ['#ffffff', '#9fd4ff', '#ffb3d1'], edge: '#a9d0f0' },
     dens0: 10, densK: 0.65, cap: 250,
-    hpK: 2.2, dmgK: 1.25, speedK: 0.35, xpMult: 1.3, coinMult: 1.9,
+    hpK: 3.2, dmgK: 1.4, speedK: 0.35, xpMult: 1.2, coinMult: 1.9,
     pools: [
       { from: 0, w: { lemonlet: 5, bat: 4, cupcake: 3, pickleton: 3 } },
       { from: 40, w: { lemonlet: 3, bat: 4, cupcake: 3, pickleton: 3, donut: 3, jelly: 3 } },

@@ -22,6 +22,14 @@ export function preloadArt() {
   })));
 }
 
+/** Image d'un boss : illustration si elle existe, sinon sprite du jeu. */
+export function bossImage(id) {
+  const k = `boss_${id}`;
+  if (found[k]) return found[k];
+  if (!procedural[k]) procedural[k] = app.sprites.boss[id].c.toDataURL();
+  return procedural[k];
+}
+
 export const artURL = (name) => found[name] || null;
 
 export function heroImage(id) {

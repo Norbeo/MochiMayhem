@@ -92,22 +92,16 @@ if (state === 'dead') {
   ok(await ev(() => window.__mm.app.game.state === 'run'), 'résurrection via pub : retour en jeu');
   await ev(() => { window.__mm.app.game.state = 'dead'; window.__mm.app.game.p.hp = 0; });
   await wait(300);
-  ok(!(await p.isVisible('#overlay [data-act="revive"]')) || true, 'une seule résurrection par partie');
-  await wait(300);
-}
-const resultVisible = await p.isVisible('#overlay [data-act="home"]');
-if (!resultVisible && state === 'dead') {
-  // seconde mort -> pas de revive -> résultat
-  await ev(() => window.__mm.app.actions.declineRevive());
-  await wait(300);
-}
+  ok(!(await p.isVisible('#overlay [data-act="revive"]')), 'une seule résurrection par partie');
+} else await wait(400);
 ok(await p.isVisible('#overlay [data-act="home"]'), 'écran de résultat affiché');
 const coinsBefore = await ev(() => window.__mm.app.save.coins);
 ok(await p.isVisible('#btnDouble'), 'bouton « doubler » proposé');
-await click('#btnDouble');
+const gain = await ev(() => +document.querySelector('#resCoins').textContent.replace(/\D/g, ''));
+await ev(() => { const a = window.__mm.app.actions; a.doubleCoins(); a.doubleCoins(); }); // double appui
 await wait(300);
 const coinsAfter = await ev(() => window.__mm.app.save.coins);
-ok(coinsAfter > coinsBefore, `pièces doublées (${coinsBefore} → ${coinsAfter})`);
+ok(coinsAfter === coinsBefore + gain, `pièces doublées une seule fois malgré un double appui (${coinsBefore} → ${coinsAfter}, gain ${gain})`);
 ok(await ev(() => window.__mm.app.save.stats.runs) === 1, 'statistiques mises à jour (1 partie)');
 await click('#overlay [data-act="home"]');
 await wait(500);
@@ -138,6 +132,29 @@ ok(await ev(() => window.__mm.app.save.iap.starter && window.__mm.app.save.heroe
 await click('[data-act="shop-buy"][data-arg="vip"]');
 await wait(200);
 ok(await p.isVisible('#vipBadge'), 'badge VIP visible après achat du Pass VIP');
+
+console.log('# Évolution d\'arme, boss distancé');
+await click('#nav button[data-arg="home"]');
+await ev(() => { window.__mm.app.save.selHero = 'mochi'; window.__mm.startRun(); const g = window.__mm.app.game; g.p.weapons[0].level = 6; g.p.passives.quick = 1; g.recompute(); g.addXp(g.p.xpNeed + 1); });
+await wait(400);
+ok(await p.isVisible('#overlay .choice.evo'), 'évolution proposée (arme niv. 6 + passif associé)');
+await click('#overlay .choice.evo');
+await wait(200);
+ok(await ev(() => window.__mm.app.game.p.weapons[0].level) === 7, 'arme évoluée');
+const back = await ev(async () => {
+  const g = window.__mm.app.game;
+  g.spawnBoss({ id: 'lemonKing', hp: 9999, t: 105 });
+  const e = g.boss;
+  e.x = g.p.x + 5000;
+  await new Promise((r) => setTimeout(r, 300));
+  return Math.hypot(e.x - g.p.x, e.y - g.p.y) < g.spawnR * 1.5;
+});
+ok(back, 'un boss distancé revient près du joueur');
+await ev(() => window.__mm.app.actions.quitRun());
+await wait(200);
+await click('#overlay [data-act="home"]');
+await wait(300);
+await ev(() => { window.__mm.app.save.selHero = 'boba'; });
 
 console.log('# Partie 2 : héros Boba, VIP');
 await click('#nav button[data-arg="home"]');

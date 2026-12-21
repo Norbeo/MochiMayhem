@@ -10,6 +10,8 @@ npm install
 npm run dev          # http://127.0.0.1:5173  (clavier : flèches/WASD ; ?test=1 = pubs/achats auto-validés)
 npm test             # test bout en bout Playwright (serveur dev requis)
 npm run sim -- --runs 50 --stage meadow --hero mochi --meta 3   # simulation d'équilibrage
+scripts/balance.sh 40 # tableau complet : tous les héros et mondes
+node tests/tour.mjs   # captures de tous les écrans dans test-output/
 npm run build
 ```
 Prérequis : Node 22+ pour le web ; **Node 24+ pour la CLI Capacitor 9** (`npx cap ...`).

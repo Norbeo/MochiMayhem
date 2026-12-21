@@ -3,10 +3,11 @@ import { app } from '../app.js';
 import { $, show, bindActions } from './dom.js';
 import { t, fmtNum, fmtTime } from '../core/i18n.js';
 import { CONFIG } from '../config.js';
-import { describeChoice } from './describe.js';
+import { describeChoice, buildItems } from './describe.js';
 import { hasVip } from '../services/iap.js';
 import { rewardedAvailable } from '../services/ads.js';
-import { artURL } from '../art.js';
+import { bossImage } from '../art.js';
+import { nextGoal } from '../meta/progress.js';
 
 const cache = {};
 function setText(id, v) {
@@ -21,7 +22,7 @@ export function initRun() {
     choose: (i) => app.actions.choose(+i),
     reroll: () => app.actions.reroll(),
     resume: () => app.actions.resume(),
-    quit: () => app.actions.quitRun(),
+    quit: () => app.actions.askQuit(),
     revive: () => app.actions.revive(),
     'revive-no': () => app.actions.declineRevive(),
     double: () => app.actions.doubleCoins(),
@@ -31,6 +32,7 @@ export function initRun() {
 }
 
 export function showHud(on) {
+  $('#lowhp').classList.remove('on');
   show($('#hud'), on);
   show($('#menu'), !on);
   for (const k in cache) delete cache[k];
@@ -46,6 +48,11 @@ export function updateHud(g) {
     cache.xp = xp;
     $('#xpFill').style.width = xp;
   }
+  const low = g.state === 'run' && g.p.hp / g.p.maxHp < 0.3;
+  if (cache.low !== low) {
+    cache.low = low;
+    $('#lowhp').classList.toggle('on', low);
+  }
   const b = g.boss;
   const bb = $('#bossBar');
   if (b && !b.dead) {
@@ -60,15 +67,22 @@ export function updateHud(g) {
 }
 
 let bannerTimer = null;
-export function banner(text) {
+export function banner(text, img) {
   const el = $('#banner');
   el.textContent = text;
+  if (img) {
+    const i = new Image();
+    i.src = img;
+    el.prepend(i);
+  }
   el.classList.remove('show');
   void el.offsetWidth;
   el.classList.add('show');
   clearTimeout(bannerTimer);
   bannerTimer = setTimeout(() => el.classList.remove('show'), 2300);
 }
+
+export const bossBanner = (id, name) => banner(t('warn.boss', { n: name }), bossImage(id));
 
 export function hurtFlash() {
   const el = $('#hurt');
@@ -93,22 +107,25 @@ export function rerollsLeft(g) {
   return max - g.rerollsUsed;
 }
 
+const buildRow = (g) => `<div class="build">${buildItems(g)
+  .map((i) => `<span class="${i.passive ? 'pas' : ''} ${i.evo ? 'evo' : ''}">${i.icon}<i>${i.level}</i></span>`).join('')}</div>`;
+
 export function showLevelUp(g) {
   const chest = g.chestPick;
   const cards = g.choices.map((c, i) => {
-    const d = describeChoice(c);
-    const tag = d.level ? `<span class="cl ${d.isNew ? 'new' : ''}">${d.isNew ? t('lvl.new') : t('lvl.lv', { n: d.level })}</span>` : '';
-    return `<button class="choice" data-act="choose" data-arg="${i}">${tag}<div class="ci">${d.icon}</div><div style="flex:1;min-width:0"><div class="cn">${d.name}</div><div class="cd">${d.desc}</div></div></button>`;
+    const d = describeChoice(c, g);
+    const tag = d.evo ? `<span class="cl evo">${t('lvl.evo')}</span>` : d.level ? `<span class="cl ${d.isNew ? 'new' : ''}">${d.isNew ? t('lvl.new') : t('lvl.lv', { n: d.level })}</span>` : '';
+    return `<button class="choice ${d.evo ? 'evo' : ''}" data-act="choose" data-arg="${i}">${tag}<div class="ci">${d.icon}</div><div style="flex:1;min-width:0"><div class="cn">${d.name}</div><div class="cd">${d.desc}</div>${d.hint ? `<div class="ch">${d.hint}</div>` : ''}</div></button>`;
   }).join('');
   const canReroll = rerollsLeft(g) > 0 && (hasVip() || rewardedAvailable());
   overlay().innerHTML = `<div class="panel"><h1>${chest ? '🎁 ' + t('lvl.chest') : '⭐ ' + t('lvl.up')}</h1><div class="muted">${t('lvl.pick')}</div>
-    <div class="choices">${cards}</div>
+    <div class="choices">${cards}</div>${buildRow(g)}
     ${canReroll ? `<div class="btns"><button class="btn gold sm" data-act="reroll">🔄 ${hasVip() ? t('lvl.reroll') : t('lvl.rerollAd')} (${rerollsLeft(g)})</button></div>` : ''}</div>`;
   show(overlay(), true);
 }
 
-export function showPause() {
-  overlay().innerHTML = `<div class="panel"><h1>⏸ ${t('pause.title')}</h1>
+export function showPause(g) {
+  overlay().innerHTML = `<div class="panel"><h1>${t('pause.title')}</h1><div class="muted">${t('pause.build')}</div>${buildRow(g)}
     <div class="btns"><button class="btn" data-act="resume">▶ ${t('pause.resume')}</button><button class="btn white sm" data-act="quit">${t('pause.quit')}</button></div></div>`;
   show(overlay(), true);
 }
@@ -124,13 +141,15 @@ export function showRevive(g) {
 /** r = {won, summary, coins, vip, unlockedStage, canDouble, doubled, bossArt} */
 export function showResult(r) {
   const s = r.summary;
-  const img = r.won && artURL('title') ? '' : '';
-  overlay().innerHTML = `<div class="panel"><h1 class="${r.won ? 'win' : ''}">${r.won ? '🏆 ' + t('res.win') : t('res.lose')}</h1>${img}
+  const goal = nextGoal(app.save);
+  const goalTxt = goal && t(goal.missing > 0 ? 'res.next' : 'res.can', { n: fmtNum(goal.missing), w: goal.name || t(goal.key) });
+  overlay().innerHTML = `<div class="panel"><h1 class="${r.won ? 'win' : ''}">${r.won ? '🏆 ' + t('res.win') : t('res.lose')}</h1>
     <div class="stats"><div>${t('res.time')}<b>${fmtTime(s.time)}</b></div><div>${t('res.kills')}<b>${fmtNum(s.kills)}</b></div>
     <div>${t('res.level')}<b>${s.level}</b></div><div>${t('res.bosses')}<b>${s.bosses}</b></div></div>
     <div class="muted">${t('res.coins')}${r.vip ? ' · 👑 ' + t('res.vipx2') : ''}</div>
     <div class="big-coins" id="resCoins">+${fmtNum(r.coins)} 🪙</div>
-    ${r.unlockedStage ? `<div class="chip" style="background:var(--gold);font-size:15px">🔓 ${t('res.unlock', { n: t('stage.' + r.unlockedStage) })}</div>` : ''}
+    ${r.unlockedStage ? `<div class="chip unlock">🔓 ${t('res.unlock', { n: t('stage.' + r.unlockedStage) })}</div>` : ''}
+    ${goalTxt ? `<div class="goal"><div class="prog"><i style="width:${goal.pct}%"></i></div><small>${goalTxt}</small></div>` : ''}
     <div class="btns">
       ${r.canDouble ? `<button class="btn mint" data-act="double" id="btnDouble">📺 ${t('res.double')}</button>` : ''}
       <div class="btns h"><button class="btn white" data-act="home">🏠 ${t('res.home')}</button><button class="btn" data-act="again">▶ ${t('res.again')}</button></div>

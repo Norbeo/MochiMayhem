@@ -81,6 +81,7 @@ export function applyRun(save, summary, coins) {
   }
   save.stages[summary.stageId].best = Math.max(save.stages[summary.stageId].best, Math.floor(summary.time));
   save.ads.totalRuns++;
+  save.ads.runsSinceInter++;
   save.coins += coins;
 }
 
@@ -97,3 +98,19 @@ export function applyEntitlements(save) {
   }
   return false;
 }
+
+/** Prochain achat visé (le moins cher non possédé), affiché en fin de partie. */
+export function nextGoal(save) {
+  const list = [];
+  for (const id in META_UPGRADES) if (metaLevel(save, id) < META_MAX) list.push({ key: 'upg.' + id, cost: metaCost(id, metaLevel(save, id)) });
+  for (const id of WEAPON_ORDER) if (!ownsWeapon(save, id)) list.push({ name: WEAPONS[id].name, cost: WEAPONS[id].cost });
+  for (const id of HERO_ORDER) if (!ownsHero(save, id)) list.push({ name: HEROES[id].name, cost: HEROES[id].cost });
+  if (!list.length) return null;
+  list.sort((a, b) => a.cost - b.cost);
+  // le plus cher déjà abordable, sinon le premier hors de portée
+  const g = list.filter((x) => x.cost <= save.coins).pop() || list[0];
+  return { ...g, missing: Math.max(0, g.cost - save.coins), pct: Math.min(100, (save.coins / g.cost) * 100) };
+}
+
+/** Une amélioration permanente est-elle abordable ? (pastille de la barre de navigation) */
+export const canBuyMeta = (save) => Object.keys(META_UPGRADES).some((id) => metaLevel(save, id) < META_MAX && metaCost(id, metaLevel(save, id)) <= save.coins);

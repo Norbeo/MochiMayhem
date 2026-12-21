@@ -1,9 +1,10 @@
 // Simulation d'équilibrage : un bot joue N parties sans rendu et affiche des statistiques.
-// Usage : node scripts/sim.mjs --runs 40 --stage meadow --hero mochi --meta 0 --seed 1 [--verbose]
+// Usage : node scripts/sim.mjs --runs 40 --stage meadow --hero mochi --meta 0 --seed 1 [--all-weapons] [--verbose]
+// Par défaut : armes gratuites seulement et vue d'un téléphone, comme un nouveau joueur.
 import { Game } from '../src/game/game.js';
 import { bonusFromLevels } from '../src/meta/bonuses.js';
 import { META_ORDER } from '../src/data/metaUpgrades.js';
-import { WEAPON_ORDER } from '../src/data/weapons.js';
+import { WEAPONS, WEAPON_ORDER } from '../src/data/weapons.js';
 import { botInput, botChoose } from '../src/game/bot.js';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, arr) => {
@@ -24,8 +25,9 @@ export function runOne(seed, opts = {}) {
   for (const id of META_ORDER) levels[id] = opts.meta ?? METALV;
   const g = new Game({
     heroId: opts.hero || HERO, stageId: opts.stage || STAGE, seed,
-    bonus: bonusFromLevels(levels), weapons: WEAPON_ORDER, fx: false,
+    bonus: bonusFromLevels(levels), weapons: args['all-weapons'] ? WEAPON_ORDER : WEAPON_ORDER.filter((w) => WEAPONS[w].free), fx: false,
   });
+  g.view = { w: 330, h: 714 };
   const skill = opts.skill ?? SKILL;
   const dt = opts.dt || DT;
   let steps = 0;
@@ -41,6 +43,7 @@ export function runOne(seed, opts = {}) {
   }
   const s = g.summary();
   s.hpAtEnd = g.p.hp;
+  s.evos = g.p.weapons.filter((w) => w.level > 6).length;
   s.milestones = {};
   return s;
 }
@@ -57,7 +60,7 @@ if (process.argv[1] && process.argv[1].endsWith('sim.mjs')) {
   const wins = res.filter((r) => r.won);
   console.log(`# stage=${STAGE} hero=${HERO} metaLv=${METALV} runs=${RUNS} skill=${SKILL} (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
   console.log(`victoires ${pct(res, (r) => r.won)} | durée moy ${fmtT(avg(res, (r) => r.time))} | médiane ${fmtT(times[times.length >> 1])} | victoire moy ${wins.length ? fmtT(avg(wins, (r) => r.time)) : '-'}`);
-  console.log(`niveau moy ${avg(res, (r) => r.level).toFixed(1)} | kills moy ${avg(res, (r) => r.kills).toFixed(0)} | pièces ramassées ${avg(res, (r) => r.coinsPicked).toFixed(0)} | boss moy ${avg(res, (r) => r.bosses).toFixed(1)}`);
+  console.log(`niveau moy ${avg(res, (r) => r.level).toFixed(1)} | kills moy ${avg(res, (r) => r.kills).toFixed(0)} | pièces ramassées ${avg(res, (r) => r.coinsPicked).toFixed(0)} | boss moy ${avg(res, (r) => r.bosses).toFixed(1)} | évolutions moy ${avg(res, (r) => r.evos).toFixed(2)}`);
   const buckets = [0, 60, 120, 180, 240, 300, 360, 999].map((b, i, arr) => [b, arr[i + 1]]).slice(0, -1);
   console.log('morts par tranche : ' + buckets.map(([a, b]) => `${fmtT(a)}-${b === 999 ? '+' : fmtT(b)}:${res.filter((r) => !r.won && r.time >= a && r.time < b).length}`).join('  '));
   if (args.verbose) res.forEach((r) => console.log(fmtT(r.time), r.won ? 'WIN' : 'dead', 'lv', r.level, 'kills', r.kills, 'boss', r.bosses, r.weapons.join(',')));

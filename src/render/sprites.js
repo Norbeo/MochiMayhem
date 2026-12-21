@@ -533,7 +533,8 @@ function makeShots() {
       shape(x, (c) => star(c, 18.5, 2.5, 3.2, 1.3, 4), '#ffd84a', 0.8);
     }),
     spit: mk(14, 14, (x) => {
-      shape(x, circ(7, 7, 5), '#d68cff', 1.6);
+      shape(x, circ(7, 7, 5.4), '#ffffff', 1.6);
+      shape(x, circ(7, 7, 3.4), '#ff4f6d', 0.01);
       shine(x, 5.5, 5.5, 1.6, 1, 0.8);
     }),
     seed: mk(14, 14, (x) => {
@@ -654,7 +655,7 @@ export function buildSprites() {
     const base = S.enemy[bossBase[id]];
     const k = 3.4;
     const w = base.w * k;
-    const h = base.h * k + (bossCrown[id] ? 26 : 8);
+    const h = base.h * k + (bossCrown[id] || id === 'pickleBaron' ? 26 : 8);
     S.boss[id] = mk(w, h, (x) => {
       x.save();
       x.translate(0, h - base.h * k);
@@ -670,9 +671,9 @@ export function buildSprites() {
       }
       if (id === 'pickleBaron') {
         // chapeau haut-de-forme
-        shape(x, (c) => c.roundRect(w / 2 - 22, 8, 44, 10, 4), '#3b2348', 2);
-        shape(x, (c) => c.roundRect(w / 2 - 14, -10, 28, 24, 4), '#4a2c5a', 2);
-        shape(x, (c) => c.roundRect(w / 2 - 14, 4, 28, 5, 1), '#ff8fb8', 0);
+        shape(x, (c) => c.roundRect(w / 2 - 17, 3, 34, 24, 4), '#6a4580', 2.5);
+        shape(x, (c) => c.roundRect(w / 2 - 17, 18, 34, 6, 1), '#ff8fb8', 0.01);
+        shape(x, (c) => c.roundRect(w / 2 - 27, 24, 54, 9, 4), '#6a4580', 2.5);
       }
     });
   }

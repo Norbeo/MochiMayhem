@@ -9,7 +9,7 @@ import { WEAPONS, WEAPON_ORDER } from '../data/weapons.js';
 import { STAGE_ORDER, STAGES } from '../data/stages.js';
 import { META_UPGRADES, META_ORDER, META_MAX, metaCost } from '../data/metaUpgrades.js';
 import { PASSIVES } from '../data/passives.js';
-import { buyHero, buyWeapon, buyMeta, metaLevel, stageUnlocked, ownsHero, ownsWeapon } from '../meta/progress.js';
+import { buyHero, buyWeapon, buyMeta, metaLevel, stageUnlocked, ownsHero, ownsWeapon, canBuyMeta } from '../meta/progress.js';
 import { heroImage, artURL } from '../art.js';
 import { renderShop, shopHandlers } from './shopQuests.js';
 import { renderQuests, questHandlers, questBadge } from './shopQuests.js';
@@ -73,12 +73,14 @@ export function initMenu() {
 export function showTab(tab) {
   app.tab = tab;
   $$('.screen').forEach((s) => s.classList.toggle('active', s.id === `s-${tab}`));
+  const bg = tab === 'home' && artURL('title');
+  $('#menu').style.backgroundImage = bg ? `linear-gradient(180deg, rgba(255,230,241,.15) 55%, rgba(230,240,255,.8)), url('${bg}')` : '';
   renderNav();
 }
 
 function renderNav() {
   $('#nav').innerHTML = TABS.map(([id, ico, key]) => {
-    const dot = (id === 'quests' && questBadge(app.save)) ? '<span class="dot"></span>' : '';
+    const dot = (id === 'quests' && questBadge(app.save)) || (id === 'upgrades' && canBuyMeta(app.save)) ? '<span class="dot"></span>' : '';
     return `<button data-act="nav" data-arg="${id}" class="${app.tab === id ? 'on' : ''}"><span class="ni">${ico}</span>${t(key)}${dot}</button>`;
   }).join('');
 }
@@ -108,17 +110,21 @@ export function renderAll() {
 function renderHome(save) {
   const sid = save.selStage;
   const unlocked = stageUnlocked(save, sid);
-  const best = save.stages[sid].best;
+  const { best, wins } = save.stages[sid];
+  const thumb = artURL('stage_' + sid);
+  const sub = !unlocked ? '🔒 ' + t('home.locked') : wins ? '⭐ ' + t('home.cleared', { t: fmtTime(best) }) : best ? t('home.best', { t: fmtTime(best) }) : t('home.new');
   const hero = HEROES[save.selHero];
   const login = !save.login.claimed;
   const title = artURL('title');
   return `
     <div class="logo"><span class="l1">Mochi</span><span class="l2">Mayhem</span></div>
     <div class="tagline">${t('app.tagline')}</div>
-    <div class="hero-stage"><img class="hero-big" alt="${hero.name}" src="${heroImage(save.selHero)}" ${title ? '' : ''}></div>
+    <div class="hero-stage ${title ? 'has-art' : ''}">${title
+    ? `<button class="hero-tile" data-act="nav" data-arg="heroes"><img alt="${hero.name}" src="${heroImage(save.selHero)}"></button>`
+    : `<img class="hero-big ${artURL('hero_' + save.selHero) ? 'framed' : ''}" alt="${hero.name}" src="${heroImage(save.selHero)}">`}</div>
     <div class="stage-pick">
       <button class="icon-btn" data-act="stage-prev">◀</button>
-      <div class="nm"><b>${t('stage.' + sid)}</b><small>${unlocked ? (best ? t('home.best', { t: fmtTime(best) }) : '&nbsp;') : '🔒 ' + t('home.locked')}</small></div>
+      <div class="nm ${thumb ? 'thumb' : ''}" ${thumb ? `style="background-image:url('${thumb}')"` : ''}><b>${t('stage.' + sid)}</b><small>${sub}</small></div>
       <button class="icon-btn" data-act="stage-next">▶</button>
     </div>
     <button class="btn play ${unlocked ? '' : 'off'}" data-act="play">${t('home.play')}</button>
@@ -137,7 +143,7 @@ function renderHeroes(save) {
     else if (sel) btn = `<span class="chip" style="background:var(--mint)">${t('hero.selected')}</span>`;
     else btn = `<button class="btn mint sm" data-act="hero-select" data-arg="${id}">${t('hero.select')}</button>`;
     return `<div class="card hero-card ${owned ? '' : 'locked'} ${sel ? 'sel' : ''}">
-      <img src="${heroImage(id)}" alt="${h.name}">
+      <img class="${artURL('hero_' + id) ? 'framed' : ''}" src="${heroImage(id)}" alt="${h.name}">
       <div class="info"><b>${h.name}</b>
         <div class="chips"><span class="chip">${t(h.traitKey)} ${h.traitVal}</span><span class="chip">${w.icon} ${w.name}</span></div>
         <div style="margin-top:4px">${btn}</div></div></div>`;

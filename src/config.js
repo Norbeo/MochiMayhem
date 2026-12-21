@@ -5,7 +5,7 @@ const env = import.meta.env || {};
 export const CONFIG = {
   appId: 'com.norbeo.mochimayhem',
   appName: 'Mochi Mayhem',
-  version: '0.1.0',
+  version: '0.2.0',
   privacyUrl: env.VITE_PRIVACY_URL || 'https://norbeo.github.io/MochiMayhem/privacy.html',
   ads: {
     // Identifiants de test officiels Google : aucune pub réelle, aucun risque de suspension de compte.

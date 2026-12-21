@@ -72,6 +72,13 @@ function noise(dur, vol = 0.2, hp = 800) {
   s.start();
 }
 
+/** Coupe tout le son quand l'app passe en arrière-plan (ou pendant une pub), puis le rétablit. */
+export function suspendAudio(off) {
+  if (!ctx) return;
+  if (off) ctx.suspend();
+  else ctx.resume();
+}
+
 const SFX = {
   hit: () => tone(520 + Math.random() * 120, 0.06, 'square', 0.08, 0, -200),
   kill: () => {
@@ -107,6 +114,7 @@ const SFX = {
   win: () => [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.25, 'triangle', 0.2, i * 0.11)),
   lose: () => [392, 330, 262, 196].forEach((f, i) => tone(f, 0.3, 'triangle', 0.2, i * 0.16)),
   revive: () => [262, 392, 523, 784].forEach((f, i) => tone(f, 0.2, 'sine', 0.2, i * 0.08)),
+  evolve: () => [523, 784, 1046, 1318, 1568].forEach((f, i) => tone(f, 0.3, 'triangle', 0.2, i * 0.08)),
   click: () => tone(660, 0.05, 'square', 0.07),
   buy: () => [880, 1100, 1320].forEach((f, i) => tone(f, 0.1, 'square', 0.1, i * 0.06)),
 };

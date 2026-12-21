@@ -1,5 +1,5 @@
 // Texte des améliorations proposées au level-up (généré à partir des données, donc toujours cohérent).
-import { WEAPONS, STAT_LABELS } from '../data/weapons.js';
+import { WEAPONS, STAT_LABELS, EVO_LEVEL } from '../data/weapons.js';
 import { PASSIVES } from '../data/passives.js';
 import { t } from '../core/i18n.js';
 
@@ -29,15 +29,37 @@ export function passiveText(id) {
   return `${v} ${t('p.' + p.stat)}`;
 }
 
-/** Retourne {icon, name, desc, level, isNew}. */
-export function describeChoice(c) {
+/** Indice d'évolution affiché sous une carte : quelle arme et quel passif vont ensemble. */
+function evoHint(c, g) {
+  if (!g) return '';
+  if (c.kind === 'weapon') {
+    const p = PASSIVES[WEAPONS[c.id].evo.with];
+    return `${WEAPONS[c.id].evo.icon} ${t('lvl.evoWith', { n: `${p.icon} ${p.name}` })}`;
+  }
+  const w = g.p.weapons.find((x) => WEAPONS[x.id].evo.with === c.id && x.level < EVO_LEVEL);
+  return w ? `✨ ${t('lvl.evoFor', { n: `${WEAPONS[w.id].icon} ${WEAPONS[w.id].name}` })}` : '';
+}
+
+/** Icône et niveau de chaque arme et passif possédés (écrans de niveau et de pause). */
+export function buildItems(g) {
+  const items = g.p.weapons.map((w) => {
+    const evo = w.level >= EVO_LEVEL;
+    return { icon: evo ? WEAPONS[w.id].evo.icon : WEAPONS[w.id].icon, level: evo ? '★' : w.level, evo };
+  });
+  for (const id in g.p.passives) items.push({ icon: PASSIVES[id].icon, level: g.p.passives[id], passive: true });
+  return items;
+}
+
+/** Retourne {icon, name, desc, hint, level, isNew, evo}. */
+export function describeChoice(c, g) {
   if (c.kind === 'weapon') {
     const w = WEAPONS[c.id];
-    return { icon: w.icon, name: w.name, desc: weaponUpgradeText(c.id, c.level), level: c.level, isNew: c.level === 1 };
+    if (c.evo) return { icon: w.evo.icon, name: w.evo.name, desc: weaponUpgradeText(c.id, c.level), hint: '', level: c.level, evo: true };
+    return { icon: w.icon, name: w.name, desc: weaponUpgradeText(c.id, c.level), hint: evoHint(c, g), level: c.level, isNew: c.level === 1 };
   }
   if (c.kind === 'passive') {
     const p = PASSIVES[c.id];
-    return { icon: p.icon, name: p.name, desc: passiveText(c.id), level: c.level, isNew: c.level === 1 };
+    return { icon: p.icon, name: p.name, desc: passiveText(c.id), hint: evoHint(c, g), level: c.level, isNew: c.level === 1 };
   }
   if (c.kind === 'heal') return { icon: '🍰', name: t('lvl.heal'), desc: t('lvl.healD'), level: 0, isNew: false };
   return { icon: '👛', name: t('lvl.coins'), desc: t('lvl.coinsD'), level: 0, isNew: false };

@@ -11,13 +11,13 @@ Chaque fichier est déposé dans `public/art/` avec le nom indiqué ; le jeu l'u
 ## Priorité 1 — indispensables
 | # | Fichier | Format | Prompt (avant le verrou de style) |
 |---|---|---|---|
-| V01 | `icon.png` | 1:1, 1024 | Mochi, a round white rice-cake bunny hero with long floppy pink-lined ears and a tiny star wand, big happy face centered, sparkles and pink-lavender gradient background, app icon composition, fills the frame |
-| V02 | `title.png` | 9:16 | Title screen key art: five chibi dessert heroes (bunny mochi, bubble-tea cat, pudding knight puppy, matcha frog, cocoa bear) posing together on a candy meadow with lollipop trees and a pastel castle, bright and cheerful, empty sky area at the top for a logo |
-| V03 | `hero_mochi.png` | 1:1 | Mochi, white rice-cake bunny with pink inner ears, holding a sparkle star wand, cheerful pose, plain pastel background |
-| V04 | `hero_boba.png` | 1:1 | Boba, a cream cat with a bubble-tea cup hat and tapioca pearls, holding a straw blaster, cheeky pose, plain pastel background |
-| V05 | `hero_pudding.png` | 1:1 | Pudding, a golden puppy knight with a caramel-topped pudding helmet and a candy-cane sword, brave pose, plain pastel background |
-| V06 | `hero_matcha.png` | 1:1 | Matcha, a calm green frog in a leaf hood holding a leaf boomerang, tiny whisk on the back, plain pastel background |
-| V07 | `hero_cocoa.png` | 1:1 | Cocoa, a cuddly brown bear with chocolate-chip cheeks holding a round cocoa bomb with a lit fuse, plain pastel background |
+| V01 | `icon.png` | 1:1, 1024 | Mochi, a round white rice-cake bunny hero with tall upright pink-lined ears, rosy cheeks and a pink scarf, holding a tiny star wand, big happy face centered, sparkles and pink-lavender gradient background, app icon composition, fills the frame |
+| V02 | `title.png` | 9:16 | Title screen key art: five chibi dessert heroes standing together in the lower half (white bunny with pink scarf, cream cat with a boba-cup body and a pink straw on its head, golden puppy with a caramel pudding hat topped by a cherry and blue overalls, green frog with a leaf on its head, brown chocolate-chip bear with a pink bow tie) on a candy meadow with lollipop trees and a pastel castle, large empty sky area in the top third for a logo |
+| V03 | `hero_mochi.png` | 1:1 | Mochi, white rice-cake bunny with tall upright pink-lined ears and a pink scarf, holding a sparkle star wand, cheerful pose, centered, plain pastel pink background |
+| V04 | `hero_boba.png` | 1:1 | Boba, a cream-colored cat whose body is a bubble-tea cup with dark tapioca pearls, pink straw on its head, whiskers, pearls floating around, cheeky pose, centered, plain pastel lavender background |
+| V05 | `hero_pudding.png` | 1:1 | Pudding, a golden puppy with floppy brown ears, a caramel pudding hat topped with a pink cherry and blue overalls, holding a candy-cane sword, brave pose, centered, plain pastel yellow background |
+| V06 | `hero_matcha.png` | 1:1 | Matcha, a calm light-green frog with big round eyes and a single tea leaf on its head, holding a leaf boomerang, centered, plain pastel mint background |
+| V07 | `hero_cocoa.png` | 1:1 | Cocoa, a cuddly brown bear with chocolate-chip spots on its forehead and a pink bow tie, holding a round cocoa bomb with a lit fuse, centered, plain pastel peach background |
 
 ## Priorité 2 — boss
 | # | Fichier | Format | Prompt |
@@ -36,6 +36,9 @@ Chaque fichier est déposé dans `public/art/` avec le nom indiqué ; le jeu l'u
 | V15 | `stage_cave.png` | 16:9 | Choco Cave landscape: warm brown chocolate cave with caramel stalactites and glowing sugar crystals, no characters |
 | V16 | `stage_frosty.png` | 16:9 | Frosty Fizz landscape: icy blue meringue snowfields, peppermint trees, soda bubbles floating, no characters |
 | V17 | `feature_graphic.png` | 1024×500 | Google Play feature graphic: the five chibi dessert heroes charging forward fighting a swarm of cute angry lemons and broccoli, wide composition, empty space on the left for a logo |
+
+## Vérification
+Prompts alignés sur l'apparence des personnages en jeu. Emplacements testés avec des images factices : `ART=1 node tests/tour.mjs`.
 
 ## Intégration
 - `icon.png` → `@capacitor/assets` (icône + splash), `title.png` → écran d'accueil, `hero_*` → cartes héros, `boss_*` → bannière d'arrivée de boss, `stage_*` → cartes de niveaux.
