@@ -240,7 +240,7 @@ function onGameEvent(ev) {
 // ---------------------------------------------------------------- boucle principale
 function frame(ts) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (ts - last) / 1000 || 0.016);
+  const dt = Math.min(0.1, (ts - last) / 1000 || 0.016);
   last = ts;
   const r = app.renderer;
   if (app.mode === 'run' && app.game) {
@@ -260,7 +260,9 @@ function frame(ts) {
           const [x, y] = app.input.vector();
           g.setInput(x, y);
         }
-        g.update(dt);
+        // téléphone lent : plusieurs petits pas, pour que le jeu ne passe jamais au ralenti
+        const sub = Math.ceil(dt / 0.034);
+        for (let k = 0; k < sub; k++) g.update(dt / sub);
         if (n > 1) g.events.length = 0;
       }
     }
@@ -305,6 +307,7 @@ async function boot() {
   app.renderer.onEvent = onGameEvent;
   app.renderer.setStage(STAGES[save.selStage]);
   app.input = new Input($('#touch'), $('#joy'), $('#joyKnob'));
+  app.input.setSensitivity(save.settings.sens);
   const resize = () => {
     app.renderer.resize();
     if (app.game) app.game.view = app.renderer.view;

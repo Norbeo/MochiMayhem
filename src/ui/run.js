@@ -7,6 +7,7 @@ import { describeChoice, buildItems } from './describe.js';
 import { hasVip } from '../services/iap.js';
 import { rewardedAvailable } from '../services/ads.js';
 import { bossImage } from '../art.js';
+import { sensRow, changeSens } from './settings.js';
 import { nextGoal } from '../meta/progress.js';
 
 const cache = {};
@@ -21,6 +22,10 @@ export function initRun() {
   bindActions($('#overlay'), {
     choose: (i) => app.actions.choose(+i),
     reroll: () => app.actions.reroll(),
+    sens: (d, b) => {
+      changeSens(+d);
+      b.closest('.sens').outerHTML = sensRow();
+    },
     resume: () => app.actions.resume(),
     quit: () => app.actions.askQuit(),
     revive: () => app.actions.revive(),
@@ -33,6 +38,7 @@ export function initRun() {
 
 export function showHud(on) {
   $('#lowhp').classList.remove('on');
+  $('#banner').classList.remove('show');
   show($('#hud'), on);
   show($('#menu'), !on);
   for (const k in cache) delete cache[k];
@@ -125,7 +131,7 @@ export function showLevelUp(g) {
 }
 
 export function showPause(g) {
-  overlay().innerHTML = `<div class="panel"><h1>${t('pause.title')}</h1><div class="muted">${t('pause.build')}</div>${buildRow(g)}
+  overlay().innerHTML = `<div class="panel"><h1>${t('pause.title')}</h1><div class="muted">${t('pause.build')}</div>${buildRow(g)}${sensRow()}
     <div class="btns"><button class="btn" data-act="resume">▶ ${t('pause.resume')}</button><button class="btn white sm" data-act="quit">${t('pause.quit')}</button></div></div>`;
   show(overlay(), true);
 }

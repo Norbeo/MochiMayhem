@@ -218,3 +218,8 @@ select.sel { font: inherit; font-weight: 800; border: 3px solid var(--ol); borde
 .hero-stage.has-art { padding-bottom: 10px; }
 .panel .btns.h .btn { white-space: nowrap; padding-inline: 8px; }
 @media (max-width: 380px) { .panel .btn { font-size: 17px; padding-inline: 10px; } }
+
+.sens { flex-direction: column; gap: 6px; margin-top: 8px; font-size: 18px; }
+.sens > div { display: flex; align-items: center; gap: 12px; }
+.sens .pips { margin: 0; gap: 5px; }
+.sens .pips i { width: 24px; height: 14px; border-width: 2px; border-radius: 7px; }

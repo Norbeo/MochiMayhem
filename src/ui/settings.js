@@ -4,8 +4,23 @@ import { $, show, modal, closeModal, toast } from './dom.js';
 import { t, setLang, detectLang, getLang } from '../core/i18n.js';
 import { persist, resetSave, persistNow } from '../core/storage.js';
 import { setAudioPrefs, sfx } from '../core/audio.js';
+import { SENS_MAX } from '../core/input.js';
 import { CONFIG } from '../config.js';
 import { showPrivacyOptions, privacyOptionsRequired } from '../services/consent.js';
+
+/** Réglage de sensibilité (− / +), partagé entre les réglages et le menu pause. */
+export function sensRow() {
+  const v = app.save.settings.sens;
+  const pips = Array.from({ length: SENS_MAX }, (_, i) => `<i class="${i < v ? 'on' : ''}"></i>`).join('');
+  return `<div class="toggle sens"><span>🕹️ ${t('set.sens')}</span><div><button class="icon-btn" data-act="sens" data-do="sens" data-arg="-1" aria-label="-">−</button><div class="pips">${pips}</div><button class="icon-btn" data-act="sens" data-do="sens" data-arg="1" aria-label="+">+</button></div></div>`;
+}
+
+export function changeSens(d) {
+  const s = app.save.settings;
+  s.sens = Math.min(SENS_MAX, Math.max(1, s.sens + d));
+  app.input.setSensitivity(s.sens);
+  persist();
+}
 
 function html() {
   const s = app.save.settings;
@@ -15,6 +30,7 @@ function html() {
     <div class="toggle">${t('set.sound')}${sw('sound', s.sound)}</div>
     <div class="toggle">${t('set.music')}${sw('music', s.music)}</div>
     <div class="toggle">${t('set.vibrate')}${sw('vibrate', s.vibrate)}</div>
+    ${sensRow()}
     <div class="toggle">${t('set.lang')}<select class="sel" data-lang><option value="" ${lang === '' ? 'selected' : ''}>${t('set.auto')}</option><option value="en" ${lang === 'en' ? 'selected' : ''}>English</option><option value="fr" ${lang === 'fr' ? 'selected' : ''}>Français</option></select></div>
     <div class="btns">
       ${privacyOptionsRequired() ? `<button class="btn white sm" data-do="privacy">🔒 ${t('set.privacy')}</button>` : ''}
@@ -28,7 +44,9 @@ function html() {
 export function openSettings() {
   const root = $('#modal');
   const render = () => {
+    const again = !!root.firstChild;
     root.innerHTML = html();
+    if (again) root.firstChild.style.animation = 'none'; // pas de clignotement à chaque réglage
   };
   render();
   show(root, true);
@@ -49,6 +67,9 @@ export function openSettings() {
     const act = d.dataset.do;
     if (act === 'close') {
       closeModal();
+    } else if (act === 'sens') {
+      changeSens(+d.dataset.arg);
+      render();
     } else if (act === 'privacy') {
       await showPrivacyOptions();
     } else if (act === 'policy') {

@@ -1,4 +1,8 @@
 // Entrées : joystick virtuel flottant (toucher/souris) + clavier (WASD, ZQSD, flèches).
+// Sensibilité 1 à 5 : course du pouce (px) avant que le joystick suive le doigt. Plus c'est court, plus c'est vif.
+const RADIUS = [64, 50, 38, 28, 20];
+export const SENS_MAX = RADIUS.length;
+
 export class Input {
   constructor(zone, joyEl, knobEl) {
     this.zone = zone;
@@ -11,7 +15,7 @@ export class Input {
     this.ox = 0;
     this.oy = 0;
     this.enabled = false;
-    this.maxR = 54;
+    this.setSensitivity(3);
     zone.addEventListener('pointerdown', (e) => this.down(e));
     zone.addEventListener('pointermove', (e) => this.move(e));
     zone.addEventListener('pointerup', (e) => this.up(e));
@@ -22,6 +26,13 @@ export class Input {
       this.keys.clear();
       this.release();
     });
+  }
+
+  setSensitivity(level) {
+    this.maxR = RADIUS[Math.min(SENS_MAX, Math.max(1, level || 3)) - 1];
+    const size = this.maxR * 2 + 34;
+    this.joy.style.width = this.joy.style.height = `${size}px`;
+    this.joy.style.margin = `${-size / 2}px 0 0 ${-size / 2}px`;
   }
 
   setEnabled(v) {
@@ -61,13 +72,12 @@ export class Input {
       dy = e.clientY - this.oy;
     }
     const dd = Math.hypot(dx, dy) || 1;
-    const m = Math.min(1, dd / this.maxR);
-    const dead = 0.12;
-    if (m < dead) {
+    // vitesse toujours maximale dès la sortie de la zone morte : le héros ne ralentit jamais
+    if (dd < this.maxR * 0.15) {
       this.vx = this.vy = 0;
     } else {
-      this.vx = (dx / dd) * m;
-      this.vy = (dy / dd) * m;
+      this.vx = dx / dd;
+      this.vy = dy / dd;
     }
     this.knob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
   }
