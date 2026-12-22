@@ -9,6 +9,24 @@ const NAMES = ['title', 'hero_mochi', 'hero_boba', 'hero_pudding', 'hero_matcha'
 const found = {};
 const procedural = {};
 
+// Sprites de jeu détourés depuis les planches Canva (scripts/art/cut.py).
+const HERO_IDS = ['mochi', 'boba', 'pudding', 'matcha', 'cocoa'];
+const sprites = {};
+
+export function preloadSprites() {
+  return Promise.all(HERO_IDS.map((id) => new Promise((res) => {
+    const img = new Image();
+    img.onload = () => {
+      sprites[id] = img;
+      res();
+    };
+    img.onerror = () => res();
+    img.src = `${BASE}art/sprites/hero_${id}.webp`;
+  })));
+}
+
+export const heroSprite = (id) => sprites[id] || null;
+
 export function preloadArt() {
   return Promise.all(NAMES.map((n) => new Promise((res) => {
     const img = new Image();
@@ -34,6 +52,7 @@ export const artURL = (name) => found[name] || null;
 
 export function heroImage(id) {
   if (found[`hero_${id}`]) return found[`hero_${id}`];
+  if (sprites[id]) return sprites[id].src;
   if (!procedural[id]) procedural[id] = heroPortraitURL(app.sprites, id);
   return procedural[id];
 }

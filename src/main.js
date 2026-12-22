@@ -11,9 +11,9 @@ import { botInput, botChoose } from './game/bot.js';
 import { buildSprites } from './render/sprites.js';
 import { Renderer } from './render/renderer.js';
 import { STAGES, STAGE_ORDER } from './data/stages.js';
-import { HEROES } from './data/heroes.js';
+import { HEROES, HERO_ORDER } from './data/heroes.js';
 import { WEAPONS } from './data/weapons.js';
-import { preloadArt } from './art.js';
+import { preloadArt, preloadSprites } from './art.js';
 import { $, applyI18n, toast, modal, closeModal } from './ui/dom.js';
 import { initMenu, renderAll, showTab } from './ui/screens.js';
 import { initRun, showHud, updateHud, banner, bossBanner, hurtFlash, showTutorial, showLevelUp, showPause, showRevive, showResult, hideOverlay, markDoubled, rerollsLeft } from './ui/run.js';
@@ -296,7 +296,13 @@ function frame(ts) {
 async function boot() {
   const params = new URLSearchParams(location.search);
   if (params.get('test')) window.__autoReward = true;
-  const save = loadSave();
+  // ?demo=1 (navigateur seulement) : tous les héros débloqués, dans une sauvegarde à part.
+  const demo = params.get('demo') && !isNative();
+  const save = loadSave(demo ? '.demo' : '');
+  if (demo) {
+    save.heroes = [...HERO_ORDER];
+    save.tutorialDone = true;
+  }
   app.save = save;
   setLang(detectLang(save.settings.lang));
   setAudioPrefs(save.settings.sound, save.settings.music);
@@ -320,6 +326,7 @@ async function boot() {
   refreshLogin(save);
   applyEntitlements(save);
   persist();
+  await Promise.race([preloadSprites(), new Promise((r) => setTimeout(r, 8000))]);
   await Promise.race([preloadArt(), new Promise((r) => setTimeout(r, 1200))]);
   initMenu();
   initRun();

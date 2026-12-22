@@ -1,5 +1,10 @@
 // Rendu Canvas du jeu : caméra, décor, entités, effets. Ne modifie jamais l'état du jeu.
 import { whiteOf, OL } from './sprites.js';
+import { bakeHero, FRAMES } from './heroAnim.js';
+import { heroSprite } from '../art.js';
+
+const HERO_SIZE = 58; // hauteur du héros en unités de jeu
+const LEG_H = { boba: 0.2, cocoa: 0.24 };
 import { ENEMIES } from '../data/enemies.js';
 
 const TINT = {
@@ -407,7 +412,44 @@ export class Renderer {
     }
   }
 
+  /** Héros illustré : cycle de course ou de repos, rebond, inclinaison et élan à l'attaque. */
+  drawHeroArt(g, T, img) {
+    const ctx = this.ctx;
+    const p = g.p;
+    this.baked = this.baked || {};
+    const A = this.baked[g.heroId] || (this.baked[g.heroId] = bakeHero(img, LEG_H[g.heroId]));
+    const moving = p.moving > 0.1;
+    this.runK = (this.runK || 0) + ((moving ? 1 : 0) - (this.runK || 0)) * 0.25;
+    const cyc = moving ? T * 2.6 : T * 0.75; // cycles par seconde
+    const step = Math.abs(Math.sin(cyc * Math.PI * 2)); // deux appuis par cycle
+    const hop = moving ? step * 4.5 : 0;
+    const land = moving ? (1 - step) * 0.07 : 0;
+    const at = g.t - (p.atkT ?? -9);
+    const atk = at >= 0 && at < 0.22 ? Math.sin((at / 0.22) * Math.PI) : 0;
+    this.shadow(p.x, p.y + 15, 15 - hop * 0.7, 0.25);
+    ctx.save();
+    ctx.translate(p.x, p.y + 19 - hop);
+    ctx.scale(p.face, 1);
+    ctx.translate(atk * 4, 0);
+    ctx.rotate(this.runK * 0.09 + atk * 0.1);
+    ctx.scale(1 + land + atk * 0.05, 1 - land - atk * 0.04);
+    if (p.hitCd > 0.15 || p.inv > 0) ctx.globalAlpha = Math.sin(T * 60) > 0 ? 0.5 : 1;
+    const f = Math.floor((cyc % 1) * FRAMES) % FRAMES;
+    const w = A.W * HERO_SIZE;
+    const h = A.H * HERO_SIZE;
+    ctx.drawImage((moving ? A.run : A.idle)[f], -w / 2, -h + A.pad * HERO_SIZE, w, h);
+    ctx.restore();
+  }
+
   drawPlayer(g, T) {
+    const p = g.p;
+    const art = heroSprite(g.heroId);
+    if (art) this.drawHeroArt(g, T, art);
+    else this.drawHeroCode(g, T);
+    this.drawPlayerHp(p, art ? 26 : 22);
+  }
+
+  drawHeroCode(g, T) {
     const ctx = this.ctx;
     const p = g.p;
     const sp = this.S.hero[g.heroId];
@@ -424,11 +466,15 @@ export class Renderer {
     ctx.scale(p.face, 1);
     ctx.drawImage(sp.c, -w / 2, -h, w, h);
     ctx.restore();
-    // barre de PV sous les pieds
+  }
+
+  /** Barre de PV sous les pieds. */
+  drawPlayerHp(p, off) {
+    const ctx = this.ctx;
     const bw = 34;
     const ratio = Math.max(0, p.hp / p.maxHp);
     const bx = p.x - bw / 2;
-    const by = p.y + 22;
+    const by = p.y + off;
     ctx.beginPath();
     ctx.roundRect(bx - 1.5, by - 1.5, bw + 3, 8, 4);
     ctx.fillStyle = OL;

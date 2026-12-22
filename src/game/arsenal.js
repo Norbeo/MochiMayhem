@@ -51,6 +51,7 @@ export function updateWeapon(g, w, dt) {
         return;
       }
       w.cd = s.cd;
+      p.atkT = g.t;
       const n = t.length;
       for (let i = 0; i < s.count; i++) {
         const e = t[i % n].e;
@@ -99,6 +100,7 @@ export function updateWeapon(g, w, dt) {
         return;
       }
       w.cd = s.cd;
+      p.atkT = g.t;
       w.ang = Math.atan2(e.y - p.y, e.x - p.x);
       swing(g, w, w.ang);
       if (s.double) w.pend = 0.22;
@@ -113,6 +115,7 @@ export function updateWeapon(g, w, dt) {
         return;
       }
       w.cd = s.cd;
+      p.atkT = g.t;
       const base = Math.atan2(t[0].e.y - p.y, t[0].e.x - p.x);
       for (let i = 0; i < s.count; i++) {
         const a = base + (i * Math.PI * 2) / s.count;
@@ -132,6 +135,7 @@ export function updateWeapon(g, w, dt) {
         return;
       }
       w.cd = s.cd;
+      p.atkT = g.t;
       for (let i = 0; i < s.count; i++) {
         const e = t[Math.min(t.length - 1, Math.floor(g.rng() * t.length))].e;
         const dmg = s.dmg;
@@ -154,6 +158,7 @@ export function updateWeapon(g, w, dt) {
         return;
       }
       w.cd = s.cd;
+      p.atkT = g.t;
       const hit = [];
       const pool = t.map((x) => x.e);
       for (let k = 0; k < s.strikes; k++) {

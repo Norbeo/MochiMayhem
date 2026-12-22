@@ -1,5 +1,5 @@
 // Sauvegarde locale versionnée (localStorage). Les champs manquants sont complétés avec les valeurs par défaut.
-const KEY = 'mochimayhem.save';
+let KEY = 'mochimayhem.save';
 
 export function defaultSave() {
   return {
@@ -32,8 +32,9 @@ function merge(def, src) {
 
 let cache = null;
 
-export function loadSave() {
+export function loadSave(suffix = '') {
   if (cache) return cache;
+  KEY += suffix;
   let raw = null;
   try {
     raw = JSON.parse(localStorage.getItem(KEY));

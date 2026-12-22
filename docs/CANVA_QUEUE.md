@@ -1,6 +1,8 @@
 # File des illustrations Canva (remplace ART_LIST.md)
 
-Statut : EN ATTENTE DE VALIDATION de P01 par l'utilisateur. Ne rien générer avant son accord.
+Statut : P01 intégrée (0.3.0), thème validé. EN ATTENTE : l'utilisateur teste l'animation des héros (1 sprite déformé par le code).
+S'il valide : lancer la file. Sinon : ajouter des planches de poses de déplacement pour les héros. Ne rien générer avant sa réponse.
+Images déposées par lui dans C:\Users\PC_Gamer\Downloads\RPG\MochiMayhem (P01 = V1.jpg). Découpe : scripts/art/cut.py.
 
 ## Règles
 - Une seule génération à la fois. Après l'accord : enchaîner en autonomie, sans redemander « Go ».
@@ -8,14 +10,16 @@ Statut : EN ATTENTE DE VALIDATION de P01 par l'utilisateur. Ne rien générer av
 - Ne jamais relancer un prompt qui a échoué tel quel : le changer, ou passer à la suite et le noter.
 - Référence de style à joindre à CHAQUE image : MAHefkHG-MY (P01).
 - Planches : fond gris moyen uni, sujets entiers et bien séparés, rien qui touche les bords, aucun texte.
+- Ennemis : silhouettes simples, une couleur dominante, peu de détails (environ 30 px à l'écran).
+- Boss : deux poses chacun (normale + attaque) sur la même planche.
 - Contrôler chaque image (nombre de sujets, coupes, style), puis cocher et noter l'id Canva.
 - À la fin : récapitulatif complet avec liens et noms de fichiers, intégration, suppression de tous les dessins faits en code et des emojis d'interface.
 
 ## Jeu actuel
 - [x] P01 5 héros : Mochi, Boba, Pudding, Matcha, Cocoa — MAHefkHG-MY
 - [ ] P02 9 ennemis : Gumdrop, Lemonlet, Pickleton, Brocco, Cupcake Spitter, Sour Bat, Jelly Splitter, Jelly Bit, Donut Roller
-- [ ] P03 boss A : Lemon King, Broccoli Titan, Queen Cupcake
-- [ ] P04 boss B : Pickle Baron, Jelly King, Gumdrop Giant
+- [ ] P03 boss A : Lemon King, Broccoli Titan, Queen Cupcake (2 poses chacun)
+- [ ] P04 boss B : Pickle Baron, Jelly King, Gumdrop Giant (2 poses chacun)
 - [ ] P05 12 icônes d'armes : 6 armes + 6 évolutions
 - [ ] P06 9 icônes de passifs
 - [ ] P07 8 icônes d'améliorations permanentes
