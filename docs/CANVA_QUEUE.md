@@ -1,0 +1,37 @@
+# File des illustrations Canva (remplace ART_LIST.md)
+
+Statut : EN ATTENTE DE VALIDATION de P01 par l'utilisateur. Ne rien générer avant son accord.
+
+## Règles
+- Une seule génération à la fois. Après l'accord : enchaîner en autonomie, sans redemander « Go ».
+- Rythme : image réussie -> suivante 10 min après. « Cooling down » : +5 min, puis 15, 20, 25...
+- Ne jamais relancer un prompt qui a échoué tel quel : le changer, ou passer à la suite et le noter.
+- Référence de style à joindre à CHAQUE image : MAHefkHG-MY (P01).
+- Planches : fond gris moyen uni, sujets entiers et bien séparés, rien qui touche les bords, aucun texte.
+- Contrôler chaque image (nombre de sujets, coupes, style), puis cocher et noter l'id Canva.
+- À la fin : récapitulatif complet avec liens et noms de fichiers, intégration, suppression de tous les dessins faits en code et des emojis d'interface.
+
+## Jeu actuel
+- [x] P01 5 héros : Mochi, Boba, Pudding, Matcha, Cocoa — MAHefkHG-MY
+- [ ] P02 9 ennemis : Gumdrop, Lemonlet, Pickleton, Brocco, Cupcake Spitter, Sour Bat, Jelly Splitter, Jelly Bit, Donut Roller
+- [ ] P03 boss A : Lemon King, Broccoli Titan, Queen Cupcake
+- [ ] P04 boss B : Pickle Baron, Jelly King, Gumdrop Giant
+- [ ] P05 12 icônes d'armes : 6 armes + 6 évolutions
+- [ ] P06 9 icônes de passifs
+- [ ] P07 8 icônes d'améliorations permanentes
+- [ ] P08 projectiles et effets : étoile, perle, feuille, bombe, tir ennemi, arc de coup, explosion, éclair + versions évoluées
+- [ ] P09 objets : 3 gemmes, pièce, tas de pièces, coeur, aimant, coffre fermé, coffre ouvert
+- [ ] P10 icônes d'interface : accueil, héros, boosts, boutique, quêtes, réglages, pause, cadenas, pub, VIP, cadeau, relance
+- [ ] P11 décors Candy Meadow / [ ] P12 décors Choco Cave / [ ] P13 décors Frosty Fizz (8 objets chacun)
+- [ ] P14 sol Meadow / [ ] P15 sol Cave / [ ] P16 sol Frosty (textures vues de dessus, raccordables)
+- [ ] P17 paysage Meadow / [ ] P18 paysage Cave / [ ] P19 paysage Frosty (16:9)
+- [ ] P20 fond du menu (9:16) / [ ] P21 écran de chargement, héros en groupe (9:16)
+- [ ] P22 icône de l'app (1:1)
+- [ ] P23 boutique : pack de départ, pass VIP, pièces gratuites
+- [ ] P24 visuel Play Store (paysage)
+
+## Contenu supplémentaire
+- [ ] P25 3 nouveaux héros
+- [ ] P26 monde 4 « Caramel Volcano » : 6 nouveaux ennemis
+- [ ] P27 monde 4 : 2 nouveaux boss
+- [ ] P28 décors monde 4 / [ ] P29 sol monde 4 / [ ] P30 paysage monde 4
