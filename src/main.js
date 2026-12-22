@@ -293,8 +293,24 @@ function frame(ts) {
 }
 
 // ---------------------------------------------------------------- amorçage
+/** Navigateur : si une version plus récente est en ligne, recharge la page en contournant le cache (10 min chez GitHub Pages). */
+async function reloadIfOutdated(params) {
+  if (isNative() || import.meta.env.DEV) return false;
+  try {
+    const r = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(2500) });
+    const { version } = await r.json();
+    if (!version || version === CONFIG.version || params.get('v') === version) return false;
+    params.set('v', version);
+    location.replace(`${location.pathname}?${params}`);
+    return true;
+  } catch (e) {
+    return false; // hors ligne : on joue avec la version présente
+  }
+}
+
 async function boot() {
   const params = new URLSearchParams(location.search);
+  if (await reloadIfOutdated(params)) return;
   if (params.get('test')) window.__autoReward = true;
   // ?demo=1 (navigateur seulement) : bouton « Essayer » sur les héros non débloqués, dans une sauvegarde à part.
   const demo = params.get('demo') && !isNative();
