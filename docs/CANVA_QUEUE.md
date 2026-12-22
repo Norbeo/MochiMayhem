@@ -19,7 +19,7 @@ Images déposées par lui dans C:\Users\PC_Gamer\Downloads\RPG\MochiMayhem (P01 
 - [x] P01 5 héros : Mochi, Boba, Pudding, Matcha, Cocoa — MAHefkHG-MY
 - [x] P02 9 ennemis : Gumdrop, Lemonlet, Pickleton, Brocco, Cupcake Spitter, Sour Bat, Jelly Splitter, Jelly Bit, Donut Roller — MAHef9OgHqw
 - [x] P03 boss A : Lemon King, Broccoli Titan, Queen Cupcake (2 poses chacun) — MAHef3Qv-AI
-- [ ] P04 boss B : Pickle Baron, Jelly King, Gumdrop Giant (2 poses chacun)
+- [x] P04 boss B : Pickle Baron, Jelly King, Gumdrop Giant (2 poses chacun) — MAHef1SoR28
 - [ ] P05 12 icônes d'armes : 6 armes + 6 évolutions
 - [ ] P06 9 icônes de passifs
 - [ ] P07 8 icônes d'améliorations permanentes
