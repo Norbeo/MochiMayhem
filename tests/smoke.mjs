@@ -31,6 +31,27 @@ for (const tab of ['heroes', 'upgrades', 'shop', 'quests', 'home']) {
   ok(await p.isVisible(`#s-${tab}`), `onglet ${tab}`);
 }
 
+console.log('# Accueil : JOUER visible et non recouvert sur toutes les tailles');
+await wait(400);
+for (const [w, h] of [[390, 844], [390, 660], [375, 667], [360, 640], [412, 560], [320, 480], [430, 932], [820, 1180], [1280, 640]]) {
+  await p.setViewportSize({ width: w, height: h });
+  await wait(150);
+  const r = await ev(() => {
+    const s = document.querySelector('#s-home');
+    const hit = (sel) => {
+      const b = document.querySelector(sel).getBoundingClientRect();
+      const e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+      return !!e && !!e.closest(sel);
+    };
+    const hero = document.querySelector('.hero-big').getBoundingClientRect();
+    const play = document.querySelector('.btn.play').getBoundingClientRect();
+    return hit('.btn.play') && hit('.stage-pick .nm') && hero.bottom <= play.top && s.scrollHeight <= s.clientHeight + 1;
+  });
+  ok(r, `${w}x${h}`);
+  await p.screenshot({ path: `test-output/home-${w}x${h}.png` });
+}
+await p.setViewportSize({ width: 390, height: 844 });
+
 console.log('# Langue');
 await click('[data-act="settings"]');
 ok(await p.isVisible('#modal .panel'), 'réglages ouverts');

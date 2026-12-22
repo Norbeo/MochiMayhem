@@ -139,7 +139,7 @@ function renderHeroes(save) {
     const sel = save.selHero === id;
     const w = WEAPONS[h.start];
     let btn;
-    if (!owned) btn = `<button class="btn gold sm ${save.coins >= h.cost ? '' : 'off'}" data-act="hero-buy" data-arg="${id}">🪙 ${fmtNum(h.cost)}</button>`;
+    if (!owned) btn = `<button class="btn gold sm ${save.coins >= h.cost ? '' : 'off'}" data-act="hero-buy" data-arg="${id}">🪙 ${fmtNum(h.cost)}</button>${app.demo ? ` <button class="btn mint sm" data-act="hero-select" data-arg="${id}">${t(sel ? 'hero.selected' : 'hero.try')}</button>` : ''}`;
     else if (sel) btn = `<span class="chip" style="background:var(--mint)">${t('hero.selected')}</span>`;
     else btn = `<button class="btn mint sm" data-act="hero-select" data-arg="${id}">${t('hero.select')}</button>`;
     return `<div class="card hero-card ${owned ? '' : 'locked'} ${sel ? 'sel' : ''}">

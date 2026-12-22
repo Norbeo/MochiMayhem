@@ -17,6 +17,13 @@ flat = np.zeros(n, bool)
 for i in range(1, n):
     flat[i] = i in border or (st[i, 4] > 250 and d[lab == i].mean() < 9)
 fg = (~flat[lab]).astype(np.uint8); fg[lab == 0] = 1
+# lueurs : pixels teintés de gris reliés au fond et jamais plus sombres que lui (les contours, sombres, bloquent)
+bgmask = flat[lab] & (lab > 0)
+lum = im.astype(np.float32).mean(2)
+soft = ((d < 105) & (lum > bg.mean() - 12)) | bgmask
+n2, lab2 = cv2.connectedComponents(soft.astype(np.uint8), connectivity=4)
+glow = np.isin(lab2, np.unique(lab2[bgmask])) & soft & ~bgmask
+galpha = np.where(glow, np.clip((d - 8) / 110, 0, 1), 1).astype(np.float32)
 # regroupement en sujets
 blob = cv2.dilate(fg, np.ones((9, 9), np.uint8))
 n, lab, st, ce = cv2.connectedComponentsWithStats(blob)
@@ -40,8 +47,9 @@ for name, i in zip(names, order):
     s = np.s_[max(0, y-p):y+bh+p, max(0, x-p):x+bw+p]
     # bord adouci : léger retrait puis retrait du gris mélangé dans la couleur
     a = cv2.GaussianBlur(cv2.erode(m[s], np.ones((3, 3), np.uint8)).astype(np.float32), (0, 0), 1.1)
+    a = a * galpha[s]
     c = im[s].astype(np.float32)
-    aa = np.clip(a, .25, 1)[..., None]
+    aa = np.clip(a, .2, 1)[..., None]
     c = np.clip((c - bg * (1 - aa)) / aa, 0, 255)
     pm = np.dstack([c * a[..., None], a * 255])
     k = min(1, H / pm.shape[0])

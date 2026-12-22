@@ -223,3 +223,18 @@ select.sel { font: inherit; font-weight: 800; border: 3px solid var(--ol); borde
 .sens > div { display: flex; align-items: center; gap: 12px; }
 .sens .pips { margin: 0; gap: 5px; }
 .sens .pips i { width: 24px; height: 14px; border-width: 2px; border-radius: 7px; }
+/* Le héros s'adapte toujours à la place disponible : il ne peut plus recouvrir les boutons. */
+.hero-big { position: absolute; inset: 0; margin: auto; width: 100%; height: calc(100% - 14px); max-height: 250px; object-fit: contain; }
+.screen { scrollbar-width: none; }
+.screen::-webkit-scrollbar { display: none; }
+@media (max-height: 620px) {
+  .logo { display: flex; justify-content: center; gap: 10px; }
+  .logo .l1, .logo .l2 { font-size: 34px; }
+  .tagline { display: none; }
+  .hero-stage { min-height: 84px; }
+  .btn.play { font-size: 28px; }
+  #s-home .muted { display: none; }
+}
+
+/* Vignettes des héros non débloqués : visibles mais adoucies. */
+.hero-card .btn + .btn { margin-left: 6px; }
