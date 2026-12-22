@@ -1,7 +1,7 @@
 # File des illustrations Canva (remplace ART_LIST.md)
 
-Statut : P01 intégrée (0.3.0), thème validé. EN ATTENTE : l'utilisateur teste l'animation des héros (1 sprite déformé par le code).
-S'il valide : lancer la file. Sinon : ajouter des planches de poses de déplacement pour les héros. Ne rien générer avant sa réponse.
+Statut : FILE LANCÉE le 23 déc. 2026 à 00 h 30, accord de l'utilisateur pour toute la nuit, sans redemander. Prompts : docs/CANVA_PROMPTS.md.
+Échecs « cooling down » d'affilée : 0.
 Images déposées par lui dans C:\Users\PC_Gamer\Downloads\RPG\MochiMayhem (P01 = V1.jpg). Découpe : scripts/art/cut.py.
 
 ## Règles
