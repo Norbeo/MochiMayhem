@@ -36,3 +36,10 @@ FIN SCENE : > no text, no letters, no numbers, no watermark, no interface elemen
 | P28 | LANDSCAPE_4_3 | 8 décors Caramel Volcano : petit volcan de caramel, rocher de lave, flaque de caramel brûlant, arbre calciné sucre, cristal orange, geyser, os de biscuit, torche |
 | P29 | SQUARE_1_1 | Texture de sol raccordable, caramel brûlé, peu contrastée |
 | P30 | LANDSCAPE_16_9 | Paysage Caramel Volcano sans personnage |
+
+## P26, prompt anglais prêt (non généré : quota Canva, à relancer tel quel). Référence MAHef9OgHqw, LANDSCAPE_3_2
+In exactly the same art style, simplicity and proportions as the small monsters of the reference image (same thick dark-purple outline, same cel shading, same big angry eyes, same saturated colors), a game sprite sheet with exactly six brand new small enemy monsters from a caramel volcano level, in a clean grid of three columns and two rows, each one whole and fully separated by wide empty space, all about the same size, all in three-quarter view facing right.
+They will be displayed very small, so each needs a simple bold silhouette, one dominant color and very few small details.
+Row 1: a bright red chili pepper with a green stem and tiny running legs; a glowing yellow-orange ember blob of burning caramel with a small flame on its head; a walnut with a hard tan shell like armor, tiny feet and eyes peeking through the crack.
+Row 2: a red hot sauce bottle with a green cap, tiny legs and a puffed mouth ready to spit, completely blank label; a pale beige knobbly ginger root with pointy arms and legs; a crimson and black ember bat with wings spread wide open and small glowing wing tips.
+Mischievous and grumpy but cute, not scary. Nothing overlapping, nothing cropped, nothing touching the image edges. Plain uniform flat medium-gray background, no ground shadows, no scenery, no frames, no text, no letters, no numbers, no watermark. Do not include the monsters from the reference image.
