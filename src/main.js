@@ -216,7 +216,8 @@ function onGameEvent(ev) {
       if (app.save.settings.vibrate) vibrate(40);
       break;
     case 'boom': sfx('boom'); break;
-    case 'slash': sfx('slash'); break;
+    case 'slash':
+    case 'thrust': sfx('slash'); break;
     case 'zap': sfx('zap'); break;
     case 'heal': sfx('heal'); break;
     case 'magnet': sfx('magnet'); break;

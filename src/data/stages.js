@@ -13,7 +13,7 @@ export const STAGES = {
     id: 'meadow', name: 'Candy Meadow',
     base: '#c9f2c7',
     dens0: 5, densK: 0.42, cap: 220,
-    hpK: 1.0, dmgK: 0.5, speedK: 0.25, xpMult: 1, coinMult: 1,
+    hpK: 1.5, dmgK: 0.8, speedK: 0.25, xpMult: 1, coinMult: 1,
     pools: [
       { from: 0, w: { gumdrop: 10 } },
       { from: 25, w: { gumdrop: 8, lemonlet: 4 } },
@@ -64,23 +64,24 @@ export const STAGES = {
   frosty: {
     id: 'frosty', name: 'Frosty Fizz',
     base: '#d6ecff',
-    dens0: 10, densK: 0.65, cap: 250,
-    hpK: 2.7, dmgK: 1.25, speedK: 0.35, xpMult: 1.2, coinMult: 1.9,
+    dens0: 8, densK: 0.63, cap: 250,
+    hpK: 2.6, dmgK: 1.05, speedK: 0.35, xpMult: 1.2, coinMult: 1.9,
     pools: [
       { from: 0, w: { lemonlet: 5, bat: 4, cupcake: 3, pickleton: 3 } },
       { from: 40, w: { lemonlet: 3, bat: 4, cupcake: 3, pickleton: 3, donut: 3, jelly: 3 } },
-      { from: 110, w: { bat: 4, cupcake: 4, pickleton: 3, donut: 4, jelly: 3, brocco: 4 } },
+      { from: 110, w: { lemonlet: 3, bat: 4, cupcake: 3, pickleton: 3, donut: 3, jelly: 3 } },
+      { from: 175, w: { bat: 4, cupcake: 4, pickleton: 3, donut: 4, jelly: 3, brocco: 4 } },
     ],
     events: [
       { t: 40, type: 'swarm', enemy: 'bat', count: 24 },
       { t: 70, type: 'elite', enemy: 'donut' },
-      { t: 130, type: 'swarm', enemy: 'lemonlet', count: 32 },
+      { t: 135, type: 'swarm', enemy: 'lemonlet', count: 26 },
       { t: 165, type: 'elite', enemy: 'brocco' },
       { t: 220, type: 'swarm', enemy: 'cupcake', count: 16 },
       { t: 250, type: 'elite', enemy: 'jelly' },
     ],
     bosses: [
-      { t: 105, id: 'queenCupcake', hp: 1800 },
+      { t: 105, id: 'queenCupcake', hp: 1500 },
       { t: 195, id: 'lemonKing', hp: 3400 },
       { t: 285, id: 'broccoliTitan', hp: 6800, final: true },
     ],
@@ -105,7 +106,7 @@ export const STAGES = {
       { t: 250, type: 'elite', enemy: 'walnut' },
     ],
     bosses: [
-      { t: 105, id: 'jellyKing', hp: 2300 },
+      { t: 105, id: 'jellyKing', hp: 1900 },
       { t: 195, id: 'chiliDragon', hp: 4300 },
       { t: 285, id: 'caramelGolem', hp: 8600, final: true },
     ],

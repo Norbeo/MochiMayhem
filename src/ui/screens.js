@@ -4,11 +4,11 @@ import { $, $$, bindActions, toast } from './dom.js';
 import { t, fmtNum, fmtTime } from '../core/i18n.js';
 import { persist } from '../core/storage.js';
 import { sfx } from '../core/audio.js';
-import { HEROES, HERO_ORDER } from '../data/heroes.js';
+import { HEROES, HERO_ORDER, weaponOwner } from '../data/heroes.js';
 import { WEAPONS, WEAPON_ORDER } from '../data/weapons.js';
 import { STAGE_ORDER, TIERS } from '../data/stages.js';
 import { META_UPGRADES, META_ORDER, META_MAX, metaCost } from '../data/metaUpgrades.js';
-import { buyHero, buyWeapon, buyMeta, metaLevel, stageUnlocked, maxTier, playTier, ownsHero, ownsWeapon, canBuyMeta } from '../meta/progress.js';
+import { buyHero, buyMeta, metaLevel, stageUnlocked, maxTier, playTier, ownsHero, ownsWeapon, canBuyMeta } from '../meta/progress.js';
 import { heroImage, artURL, image, ic, COIN } from '../art.js';
 import { weaponIcon } from './describe.js';
 import { renderShop, shopHandlers } from './shopQuests.js';
@@ -49,15 +49,7 @@ export function initMenu() {
         sfx('buy');
         app.save.selHero = id;
         persist();
-        toast(`${HEROES[id].name} ✓`);
-      } else toast(t('coins.no'));
-      renderAll();
-    },
-    'weapon-buy': (id) => {
-      if (buyWeapon(app.save, id)) {
-        sfx('buy');
-        persist();
-        toast(`${WEAPONS[id].name} ✓`);
+        toast(t('hero.unlocked', { n: HEROES[id].name, w: `${weaponIcon(HEROES[id].start)} ${WEAPONS[HEROES[id].start].name}` }));
       } else toast(t('coins.no'));
       renderAll();
     },
@@ -180,11 +172,12 @@ function renderHeroes(save) {
   const weapons = WEAPON_ORDER.map((id) => {
     const w = WEAPONS[id];
     const owned = ownsWeapon(save, id);
+    const h = weaponOwner(id);
     const btn = owned ? `<span class="chip" style="background:var(--mint)">${t('armory.owned')}</span>`
-      : `<button class="btn gold sm ${save.coins >= w.cost ? '' : 'off'}" data-act="weapon-buy" data-arg="${id}">${COIN} ${fmtNum(w.cost)}</button>`;
-    return `<div class="card w-row"><div class="wi">${weaponIcon(id)}</div><div class="col" style="flex:1;min-width:0"><b style="font-size:19px;font-weight:800">${w.name}</b><span class="muted">${t(`w.${id}.d`)}</span></div>${btn}</div>`;
+      : `<span class="chip need"><img class="ic" src="${heroImage(h)}" alt="">${HEROES[h].name}</span>`;
+    return `<div class="card w-row ${owned ? '' : 'locked'}"><div class="wi">${weaponIcon(id)}</div><div class="col" style="flex:1;min-width:0"><b style="font-size:19px;font-weight:800">${w.name}</b><span class="muted">${t(`w.${id}.d`)}</span></div>${btn}</div>`;
   }).join('');
-  return `<h2>${t('heroes.title')}</h2>${heroes}<h2 style="margin-top:14px">${t('armory.title')}</h2>${weapons}`;
+  return `<h2>${t('heroes.title')}</h2>${heroes}<h2 style="margin-top:14px">${t('armory.title')}</h2><div class="muted" style="text-align:center;margin-bottom:6px">${t('armory.note')}</div>${weapons}`;
 }
 
 function renderUpgrades(save) {

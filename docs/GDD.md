@@ -22,18 +22,19 @@ Durée cible : victoire en 4:45 à 5:30 ; défaite en général entre 2:30 et 5:
 | Héros | Arme de départ | Trait | Déblocage |
 |---|---|---|---|
 | Mochi (lapin-riz) | Sparkle Wand | +10 % XP | Gratuit |
-| Boba (chat bubble tea) | Pearl Orbit niv. 3 | +12 % vitesse | 800 |
-| Pudding (chiot chevalier) | Sugar Slash niv. 3 | +25 % PV | 2 200 |
-| Matcha (grenouille) | Leaf Boomerang | +15 % zone | 4 500 |
-| Macaron (oiseau archer) | Sparkle Wand niv. 2 | +15 % critique | 6 000 |
-| Cocoa (ours) | Cocoa Bomb | +15 % dégâts | 8 000 |
-| Dango (hamster) | Sugar Slash niv. 4 | -12 % recharge | 11 000 |
+| Boba (chat bubble tea) | Pearl Orbit niv. 3 | +12 % vitesse | 400 |
+| Pudding (chiot chevalier) | Sugar Slash niv. 3 | +25 % PV | 1 400 |
+| Matcha (grenouille) | Leaf Boomerang niv. 2 | +15 % zone | 3 200 |
+| Macaron (oiseau archer) | Berry Bow niv. 2 | +15 % critique | 5 500 |
+| Cocoa (ours) | Cocoa Bomb niv. 2 | +15 % dégâts | 8 000 |
+| Dango (hamster) | Dango Spear niv. 3 | -12 % recharge | 11 000 |
 | Sundae (pingouin) | Zap Sprinkles niv. 2 | +1,2 PV/s | 15 000 |
 
-## Armes (6, niveaux 1 à 6)
+## Armes (8, niveaux 1 à 6)
 Sparkle Wand (projectiles guidés), Pearl Orbit (perles en orbite), Sugar Slash (arc de mêlée),
-Leaf Boomerang (aller-retour perforant), Cocoa Bomb (explosion de zone), Zap Sprinkles (foudre en chaîne).
-4 emplacements d'armes. Les 3 premières sont gratuites, les autres s'achètent (ou viennent avec un héros).
+Leaf Boomerang (aller-retour perforant), Cocoa Bomb (explosion de zone), Zap Sprinkles (foudre en chaîne),
+Berry Bow (flèches droites qui traversent tout), Dango Spear (rafale d'estocs).
+4 emplacements d'armes. Chaque arme appartient à un seul héros : débloquer le héros la rend disponible dans toutes les parties. Une arme trouvée tard arrive déjà au niveau 2 ou 3. Les évolutions apparaissent à partir de 1:45.
 
 ## Passifs (9, niveaux 1 à 5), 4 emplacements
 Heart Candy (PV), Sneaker (vitesse), Magnet Pop (aimant), Power Pop (dégâts), Quick Tick (recharge),
@@ -53,14 +54,14 @@ Chaque niveau : décor, pool d'ennemis, boss et multiplicateurs propres.
 ## Méta-progression
 - **Pièces** (monnaie douce) : gagnées en fin de partie, missions, succès, pubs bonus.
 - **Améliorations permanentes** (niveau 10 max) : Vitality, Strength, Swiftness, Haste, Magnet, Wisdom, Greed, Luck.
-- **Déblocages** : héros, armes (Armory).
+- **Déblocages** : héros, chacun avec son arme exclusive.
 - **Missions quotidiennes** : 3 par jour (graine = date) + **série de connexion** sur 7 jours.
 - **Succès** : 25, avec récompense en pièces.
 
 ## Monétisation (sans promesse de revenus)
 - **Pub récompensée** : ressusciter (1×/partie), doubler les gains, relancer les choix (max 2/partie), bonus de pièces boutique (3×/jour).
 - **Pub interstitielle** : seulement au retour au menu, jamais avant la 4e partie, au plus 1 toutes les 3 parties et espacées de 4 min.
-- **Achats intégrés** (RevenueCat) : **Starter Pack** (pièces + héros Pudding + arme Leaf Boomerang, achat unique), **VIP Pass** (entitlement `vip` : plus aucune pub obligatoire, gains ×2 automatiques, 1 résurrection gratuite par partie, relances gratuites, badge).
+- **Achats intégrés** (RevenueCat) : **Starter Pack** (pièces + héros Pudding et son arme, achat unique), **VIP Pass** (entitlement `vip` : plus aucune pub obligatoire, gains ×2 automatiques, 1 résurrection gratuite par partie, relances gratuites, badge).
 - **Consentement** : UMP (RGPD) au premier lancement + bouton « Options de confidentialité » dans les réglages.
 - Les pubs récompensées restent facultatives pour tous les joueurs.
 
@@ -68,4 +69,4 @@ Chaque niveau : décor, pool d'ennemis, boss et multiplicateurs propres.
 - Moteur de jeu pur JS sans DOM (`src/game`) → rendu Canvas séparé (`src/render`) → simulation headless Node pour l'équilibrage.
 - UI en DOM/CSS (menus, HUD), services (`ads`, `iap`, `consent`) avec implémentations web simulées pour tester dans le navigateur.
 - Sauvegarde locale versionnée (localStorage), i18n FR/EN.
-- Art : 30 planches Canva découpées en 146 images par `scripts/art/build.py` (liste : `docs/CANVA_QUEUE.md`). Aucun dessin en code pour les personnages, décors, armes ou icônes ; les animations sont faites en code à partir d'une seule image.
+- Art : 31 planches Canva découpées en 154 images par `scripts/art/build.py` (liste : `docs/CANVA_QUEUE.md`). Aucun dessin en code pour les personnages, décors, armes ou icônes ; les animations sont faites en code à partir d'une seule image.

@@ -1,6 +1,6 @@
 // Méta-progression : pièces, déblocages, améliorations permanentes, récompenses de fin de partie.
-import { HEROES, HERO_ORDER } from '../data/heroes.js';
-import { WEAPONS, WEAPON_ORDER } from '../data/weapons.js';
+import { HEROES, HERO_ORDER, weaponOwner } from '../data/heroes.js';
+import { WEAPON_ORDER } from '../data/weapons.js';
 import { STAGES, STAGE_ORDER, TIERS } from '../data/stages.js';
 import { META_UPGRADES, META_MAX, metaCost } from '../data/metaUpgrades.js';
 import { bonusFromLevels } from './bonuses.js';
@@ -13,8 +13,9 @@ export function ownsHero(save, id) {
   return save.heroes.includes(id);
 }
 
+/** Une arme est débloquée quand son héros l'est. */
 export function ownsWeapon(save, id) {
-  return save.weapons.includes(id);
+  return ownsHero(save, weaponOwner(id));
 }
 
 export function unlockedWeapons(save) {
@@ -36,15 +37,6 @@ export function buyHero(save, id) {
   if (!h || ownsHero(save, id) || save.coins < h.cost) return false;
   save.coins -= h.cost;
   save.heroes.push(id);
-  if (!save.weapons.includes(h.start)) save.weapons.push(h.start);
-  return true;
-}
-
-export function buyWeapon(save, id) {
-  const w = WEAPONS[id];
-  if (!w || ownsWeapon(save, id) || save.coins < w.cost) return false;
-  save.coins -= w.cost;
-  save.weapons.push(id);
   return true;
 }
 
@@ -63,7 +55,7 @@ export function runReward(summary, save, vip) {
   const stage = STAGES[summary.stageId];
   const idx = STAGE_ORDER.indexOf(summary.stageId);
   const bonus = currentBonus(save);
-  let c = summary.coinsPicked * 0.5 + summary.kills / 15 + summary.time / 20 + (summary.won ? 80 + idx * 40 : 0) + summary.bosses * 12;
+  let c = summary.coinsPicked * 0.4 + summary.kills / 30 + summary.time / 20 + (summary.won ? 80 + idx * 40 : 0) + summary.bosses * 12;
   c *= stage.coinMult * TIERS[summary.tier - 1].coin * (1 + bonus.coins);
   c = Math.max(5, Math.round(c));
   // prime de première victoire à cette difficulté
@@ -100,8 +92,6 @@ export function applyEntitlements(save) {
     save.coins += CONFIG.starterPack.coins;
     const hero = CONFIG.starterPack.hero;
     if (!save.heroes.includes(hero)) save.heroes.push(hero);
-    if (!save.weapons.includes(HEROES[hero].start)) save.weapons.push(HEROES[hero].start);
-    if (!save.weapons.includes(CONFIG.starterPack.weapon)) save.weapons.push(CONFIG.starterPack.weapon);
     return true;
   }
   return false;
@@ -111,7 +101,6 @@ export function applyEntitlements(save) {
 export function nextGoal(save) {
   const list = [];
   for (const id in META_UPGRADES) if (metaLevel(save, id) < META_MAX) list.push({ key: 'upg.' + id, cost: metaCost(id, metaLevel(save, id)) });
-  for (const id of WEAPON_ORDER) if (!ownsWeapon(save, id)) list.push({ name: WEAPONS[id].name, cost: WEAPONS[id].cost });
   for (const id of HERO_ORDER) if (!ownsHero(save, id)) list.push({ name: HEROES[id].name, cost: HEROES[id].cost });
   if (!list.length) return null;
   list.sort((a, b) => a.cost - b.cost);

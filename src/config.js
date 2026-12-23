@@ -5,7 +5,7 @@ const env = import.meta.env || {};
 export const CONFIG = {
   appId: 'com.norbeo.mochimayhem',
   appName: 'Mochi Mayhem',
-  version: '0.4.0',
+  version: '0.5.0',
   privacyUrl: env.VITE_PRIVACY_URL || 'https://norbeo.github.io/MochiMayhem/privacy.html',
   ads: {
     // Identifiants de test officiels Google : aucune pub réelle, aucun risque de suspension de compte.
@@ -33,5 +33,5 @@ export const CONFIG = {
     // Prix affichés en mode web/simulation uniquement (en natif, le prix vient du store).
     fallbackPrices: { starter: '2,99 €', vip: '4,99 €' },
   },
-  starterPack: { coins: 3000, hero: 'pudding', weapon: 'leaf' },
+  starterPack: { coins: 3000, hero: 'pudding' },
 };

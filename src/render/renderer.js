@@ -115,6 +115,9 @@ export class Renderer {
         case 'slash':
           this.fx.push({ k: 'slash', x: ev.x, y: ev.y, ang: ev.ang, range: ev.range, arc: ev.arc, t: 0, d: 0.2 });
           break;
+        case 'thrust':
+          this.fx.push({ k: 'thrust', p: g.p, a: ev.ang, range: ev.range, evo: ev.evo, x: ev.x, y: ev.y, t: 0, d: 0.17 });
+          break;
         case 'zap':
           this.fx.push({ k: 'zap', pts: ev.pts, t: 0, d: 0.22 });
           break;
@@ -232,6 +235,7 @@ export class Renderer {
     for (let i = 0; i < g.shots.length; i++) {
       const s = g.shots[i];
       if (s.kind === 'bolt') this.drawShot(s.evo ? S.shot.star_evo : S.shot.star, s.x, s.y, Math.atan2(s.vy, s.vx));
+      else if (s.kind === 'arrow') this.drawShot(s.evo ? S.shot.arrow_evo : S.shot.arrow, s.x, s.y, Math.atan2(s.vy, s.vx));
       else if (s.kind === 'leaf') {
         const a = s.out ? Math.atan2(s.vy, s.vx) : Math.atan2(p.y - s.y, p.x - s.x);
         this.drawShot(s.evo ? S.shot.leaf_evo : S.shot.leaf, s.x, s.y, a + Math.sin(s.spin) * 0.5);
@@ -583,6 +587,21 @@ export class Renderer {
           ctx.translate(f.x, f.y);
           ctx.rotate(f.ang + Math.PI + (k - 0.5) * f.arc * 0.35);
           ctx.drawImage(c, -f.range * (0.92 + 0.12 * k), -H / 2, W, H);
+          ctx.restore();
+          ctx.globalAlpha = 1;
+          break;
+        }
+        case 'thrust': {
+          // la brochette jaillit jusqu'à sa portée puis revient
+          const { c, w, h } = f.evo ? this.S.shot.skewer_evo : this.S.shot.skewer;
+          const reach = f.range * (0.45 + 0.6 * Math.sin(Math.min(1, k * 1.25) * Math.PI * 0.62));
+          const W = f.range;
+          ctx.save();
+          ctx.translate(f.p.x, f.p.y);
+          ctx.rotate(f.a);
+          if (Math.cos(f.a) < 0) ctx.scale(1, -1);
+          ctx.globalAlpha = Math.min(1, (1 - k) * 3);
+          ctx.drawImage(c, reach - W + 4, (-W * h) / w / 2, W, (W * h) / w);
           ctx.restore();
           ctx.globalAlpha = 1;
           break;

@@ -1,10 +1,11 @@
 // Simulation d'équilibrage : un bot joue N parties sans rendu et affiche des statistiques.
-// Usage : node scripts/sim.mjs --runs 40 --stage meadow --hero mochi --meta 0 --seed 1 [--all-weapons] [--verbose]
-// Par défaut : armes gratuites seulement et vue d'un téléphone, comme un nouveau joueur.
+// Usage : node scripts/sim.mjs --runs 40 --stage meadow --hero mochi --meta 0 --seed 1 [--owned 3 | --all-weapons] [--verbose]
+// Par défaut : l'arme de départ seulement (--owned N : N premiers héros achetés) et vue d'un téléphone, comme un nouveau joueur.
 import { Game } from '../src/game/game.js';
 import { bonusFromLevels } from '../src/meta/bonuses.js';
 import { META_ORDER } from '../src/data/metaUpgrades.js';
-import { WEAPONS, WEAPON_ORDER } from '../src/data/weapons.js';
+import { WEAPON_ORDER } from '../src/data/weapons.js';
+import { HERO_ORDER, weaponOwner } from '../src/data/heroes.js';
 import { botInput, botChoose } from '../src/game/bot.js';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, arr) => {
@@ -26,7 +27,7 @@ export function runOne(seed, opts = {}) {
   for (const id of META_ORDER) levels[id] = opts.meta ?? METALV;
   const g = new Game({
     heroId: opts.hero || HERO, stageId: opts.stage || STAGE, tier: opts.tier || TIER, seed,
-    bonus: bonusFromLevels(levels), weapons: args['all-weapons'] ? WEAPON_ORDER : WEAPON_ORDER.filter((w) => WEAPONS[w].free), fx: false,
+    bonus: bonusFromLevels(levels), weapons: WEAPON_ORDER.filter((w) => args['all-weapons'] || HERO_ORDER.indexOf(weaponOwner(w)) < +(args.owned || 1) || weaponOwner(w) === (opts.hero || HERO)), fx: false,
   });
   g.view = { w: 330, h: 714 };
   const skill = opts.skill ?? SKILL;

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Fabrique tout public/art à partir des 30 planches Canva. Usage : build.py dossier_des_planches (V1.jpg à V30.jpg)."""
-import os, sys, cv2, numpy as np
+"""Fabrique tout public/art à partir des 31 planches Canva. Usage : build.py dossier_des_planches (V1.jpg à V31.jpg)."""
+import os, shutil, sys, tempfile, cv2, numpy as np
 from cut import cut
 SRC, OUT = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else 'public/art'
 V = lambda n: f'{SRC}/V{n}.jpg'
@@ -25,6 +25,18 @@ cut(V(15), f'{OUT}/deco', 220, [f'cave{i}' for i in range(8)])
 cut(V(16), f'{OUT}/deco', 220, [f'frosty{i}' for i in range(8)])
 cut(V(17), f'{OUT}/deco', 220, [f'volcano{i}' for i in range(8)])
 cut(V(29), f'{OUT}/shop', 360, q('starter vip coins', ''))
+
+# Planche 31 : arc de Macaron et brochette de Dango (4 icônes en haut, 4 effets en dessous)
+NEW = q('w_bow w_bow_evo w_spear w_spear_evo arrow arrow_evo skewer skewer_evo', '')
+with tempfile.TemporaryDirectory() as tmp:
+    cut(V(31), tmp, 144, NEW, rows_tol=.2)
+    for n in NEW[:4]: shutil.copy(f'{tmp}/{n}.webp', f'{OUT}/icon/{n}.webp')
+    # fond gris enfermé entre les deux flèches de l'arc évolué
+    b = cv2.imread(f'{tmp}/w_bow_evo.webp', -1); c = b[..., :3].astype(int)
+    b[(np.ptp(c, 2) < 16) & (np.abs(c.mean(2) - 108) < 28), 3] = 0
+    cv2.imwrite(f'{OUT}/icon/w_bow_evo.webp', b, [cv2.IMWRITE_WEBP_QUALITY, 90])
+    cut(V(31), tmp, 260, NEW, rows_tol=.2)
+    for n in NEW[4:]: shutil.copy(f'{tmp}/{n}.webp', f'{OUT}/shot/{n}.webp')
 
 
 def seamless(im, m=.12):

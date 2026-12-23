@@ -273,3 +273,7 @@ select.sel { font: inherit; font-weight: 800; border: 3px solid var(--ol); borde
   .stage-pick .nm b { font-size: 18px; }
   .btn.play { font-size: 26px; }
 }
+
+.w-row.locked .wi .ic { filter: grayscale(.8); opacity: .6; }
+.need { background: #e9dff2; }
+.need .ic { height: 26px; }

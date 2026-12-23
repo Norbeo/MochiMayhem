@@ -30,7 +30,7 @@ export function renderShop(save) {
   return `<h2>${t('shop.title')}</h2>
     <div class="card shop-hero"><img class="shop-art" src="${artURL('shop/starter')}" alt=""><h3>${t('shop.starter')}</h3>
       <div class="muted" style="margin:2px 0 6px">${t('shop.starterD', { c: fmtNum(sp.coins) })}</div>
-      <div class="chips"><span class="chip">${COIN} ${fmtNum(sp.coins)}</span><span class="chip"><img class="ic" src="${heroImage(sp.hero)}" alt=""> ${HEROES[sp.hero].name}</span><span class="chip">${weaponIcon(sp.weapon)} ${WEAPONS[sp.weapon].name}</span></div>
+      <div class="chips"><span class="chip">${COIN} ${fmtNum(sp.coins)}</span><span class="chip"><img class="ic" src="${heroImage(sp.hero)}" alt=""> ${HEROES[sp.hero].name}</span><span class="chip">${weaponIcon(HEROES[sp.hero].start)} ${WEAPONS[HEROES[sp.hero].start].name}</span></div>
       <div style="margin-top:8px;text-align:right">${buyBtn('starter', starter)}</div></div>
     <div class="card shop-vip"><img class="shop-art" src="${artURL('shop/vip')}" alt=""><h3>${t('shop.vip')}</h3>
       <div class="col" style="margin:4px 0 6px">${[1, 2, 3, 4].map((i) => `<div class="perk">${ic('icon/ui_vip')} ${t('shop.vipD' + i)}</div>`).join('')}</div>

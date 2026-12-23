@@ -50,7 +50,7 @@ await ev(() => window.__mm.app.actions.choose(0)); await p.waitForTimeout(350); 
 await ev(() => window.__mm.app.game.win()); await p.waitForTimeout(1800); await shot('result-win');
 await ev(() => window.__mm.goHome()); await p.waitForTimeout(500);
 // les autres mondes, avec d'autres héros et toutes les armes
-await ev(() => { const s = window.__mm.app.save; for (const k in s.stages) { s.stages[k].wins = 1; s.stages[k].tier = 2; } s.heroes.push('macaron', 'dango', 'sundae'); s.weapons.push('leaf', 'bomb', 'zap'); });
+await ev(() => { const s = window.__mm.app.save; for (const k in s.stages) { s.stages[k].wins = 1; s.stages[k].tier = 2; } s.heroes.push('macaron', 'dango', 'sundae'); });
 for (const [st, h, w] of [['cave', 'macaron', ['wand', 'leaf', 'bomb']], ['frosty', 'dango', ['slash', 'orbit']], ['volcano', 'sundae', ['zap', 'orbit', 'bomb']]]) {
   await ev(([st, h]) => { const s = window.__mm.app.save; s.selStage = st; s.selHero = h; window.__mm.app.refresh.menu(); }, [st, h]);
   await p.waitForTimeout(400); await shot(`home-${st}`);

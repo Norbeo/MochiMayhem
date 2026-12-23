@@ -1,4 +1,4 @@
-// Logique des 6 armes : recharge, tirs, zones. Les stats utiles sont mises en cache dans w.st.
+// Logique des 8 armes : recharge, tirs, zones. Les stats utiles sont mises en cache dans w.st.
 import { WEAPONS } from '../data/weapons.js';
 
 export function makeWeapon(id, idx) {
@@ -126,6 +126,45 @@ export function updateWeapon(g, w, dt) {
       }
       break;
     }
+    case 'bow': {
+      // flèches rapides en ligne droite qui traversent tout
+      w.cd -= dt;
+      if (w.cd > 0) return;
+      const t = nearestK(g, 1, 300);
+      if (!t.length) {
+        w.cd = 0.1;
+        return;
+      }
+      w.cd = s.cd;
+      p.atkT = g.t;
+      const base = Math.atan2(t[0].e.y - p.y, t[0].e.x - p.x);
+      for (let i = 0; i < s.count; i++) {
+        const a = base + (i - (s.count - 1) / 2) * 0.2;
+        g.shots.push({
+          kind: 'arrow', x: p.x, y: p.y, vx: Math.cos(a) * 430, vy: Math.sin(a) * 430, dmg: s.dmg, r: 9,
+          life: s.dist / 430, evo: w.level > 6, hits: [], dead: false,
+        });
+      }
+      break;
+    }
+    case 'spear': {
+      // rafale d'estocs : chaque coup vise l'ennemi le plus proche du moment
+      if (w.pend > 0) {
+        w.ang -= dt;
+        if (w.ang <= 0) thrust(g, w);
+      }
+      w.cd -= dt;
+      if (w.cd > 0 || w.pend > 0) return;
+      if (!g.grid.nearest(p.x, p.y, s.range + 30)) {
+        w.cd = 0.08;
+        return;
+      }
+      w.cd = s.cd;
+      p.atkT = g.t;
+      w.pend = s.strikes;
+      thrust(g, w);
+      break;
+    }
     case 'bomb': {
       w.cd -= dt;
       if (w.cd > 0) return;
@@ -179,6 +218,27 @@ export function updateWeapon(g, w, dt) {
     default:
       break;
   }
+}
+
+function thrust(g, w) {
+  const s = w.st;
+  const p = g.p;
+  w.pend--;
+  w.ang = 0.09; // délai avant le coup suivant
+  const e = g.grid.nearest(p.x, p.y, s.range + 60);
+  if (e) w.angle = Math.atan2(e.y - p.y, e.x - p.x);
+  const a = w.angle + (w.pend % 2 ? 0.16 : -0.16) * (s.strikes > 1 ? 1 : 0);
+  const ux = Math.cos(a);
+  const uy = Math.sin(a);
+  g.emit('thrust', { x: p.x, y: p.y, ang: a, range: s.range, evo: w.level > 6 });
+  g.grid.query(p.x, p.y, s.range + 30, (o) => {
+    if (o.dead) return;
+    const dx = o.x - p.x;
+    const dy = o.y - p.y;
+    const along = dx * ux + dy * uy;
+    if (along < -o.r || along > s.range + o.r || Math.abs(dy * ux - dx * uy) > 15 + o.r) return;
+    g.hitEnemy(o, s.dmg, p.x, p.y, 130);
+  });
 }
 
 function swing(g, w, ang) {

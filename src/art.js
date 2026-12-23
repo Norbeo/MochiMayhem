@@ -15,7 +15,7 @@ export const COIN = ic('item/coin');
 export const heroImage = (id) => artURL(`hero/${id}`);
 export const bossImage = (id) => artURL(`boss/${id}`);
 
-const SHOTS = ['star', 'star_evo', 'pearl', 'pearl_evo', 'leaf', 'leaf_evo', 'bomb', 'bomb_evo', 'spit', 'slash', 'boom', 'bolt'];
+const SHOTS = ['star', 'star_evo', 'pearl', 'pearl_evo', 'leaf', 'leaf_evo', 'bomb', 'bomb_evo', 'spit', 'slash', 'boom', 'bolt', 'arrow', 'arrow_evo', 'skewer', 'skewer_evo'];
 const ITEMS = ['gem0', 'gem1', 'gem2', 'coin', 'heart', 'magnet', 'chest'];
 
 /** Images dessinées dans le canvas (les icônes de menu sont chargées par le navigateur). */

@@ -1,9 +1,7 @@
 // Succès : conditions calculées à partir des stats persistantes.
 import { HERO_ORDER } from '../data/heroes.js';
-import { WEAPON_ORDER } from '../data/weapons.js';
 import { META_MAX } from '../data/metaUpgrades.js';
 import { STAGE_ORDER, TIERS } from '../data/stages.js';
-import { ownsWeapon } from './progress.js';
 
 const maxMeta = (s) => Math.max(0, ...Object.values(s.metaLv));
 
@@ -24,7 +22,7 @@ export const ACHIEVEMENTS = [
   { id: 'level_25', reward: 250, prog: (s) => [s.stats.maxLevel, 25] },
   { id: 'heroes_2', reward: 100, prog: (s) => [s.heroes.length, 2] },
   { id: 'heroes_all', reward: 800, prog: (s) => [s.heroes.length, HERO_ORDER.length] },
-  { id: 'weapons_all', reward: 500, prog: (s) => [WEAPON_ORDER.filter((w) => ownsWeapon(s, w)).length, WEAPON_ORDER.length] },
+  { id: 'heroes_4', reward: 300, prog: (s) => [s.heroes.length, 4] },
   { id: 'meta_max', reward: 400, prog: (s) => [maxMeta(s), META_MAX] },
   { id: 'cave_win', reward: 250, prog: (s) => [s.stages.cave.wins, 1] },
   { id: 'frosty_win', reward: 500, prog: (s) => [s.stages.frosty.wins, 1] },

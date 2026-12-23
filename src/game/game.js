@@ -1,7 +1,7 @@
 // Moteur de jeu pur (aucun accès DOM) : utilisé par le rendu Canvas et par la simulation d'équilibrage.
 import { mulberry32 } from './rng.js';
 import { Grid } from './grid.js';
-import { WEAPONS, WEAPON_ORDER, MAX_WEAPON_LEVEL, MAX_WEAPON_SLOTS, EVO_LEVEL } from '../data/weapons.js';
+import { WEAPONS, WEAPON_ORDER, MAX_WEAPON_LEVEL, MAX_WEAPON_SLOTS, EVO_LEVEL, EVO_TIME } from '../data/weapons.js';
 import { PASSIVES, PASSIVE_ORDER, MAX_PASSIVE_LEVEL, MAX_PASSIVE_SLOTS } from '../data/passives.js';
 import { HEROES, HERO_BASE } from '../data/heroes.js';
 import { ENEMIES, BOSSES } from '../data/enemies.js';
@@ -31,7 +31,7 @@ export class Game {
     this.tier = o.tier || 1;
     this.diff = TIERS[this.tier - 1];
     this.bonus = Object.assign({ hp: 0, dmg: 0, speed: 0, cd: 0, magnet: 0, xp: 0, coins: 0, crit: 0 }, o.bonus || {});
-    this.unlocked = o.weapons || WEAPON_ORDER.filter((w) => WEAPONS[w].free);
+    this.unlocked = o.weapons || WEAPON_ORDER;
     if (!this.unlocked.includes(this.hero.start)) this.unlocked = this.unlocked.concat(this.hero.start);
     this.vip = !!o.vip;
     this.fxOn = !!o.fx;
@@ -95,7 +95,10 @@ export class Game {
   }
 
   hpMult() {
-    return this.diff.hp * (1 + (this.stage.hpK * this.t) / 100);
+    // montée douce au début, raide à la fin : la pression culmine au dernier boss, pas au milieu de la partie
+    const k = this.t / 285;
+    const tier = 1 + (this.diff.hp - 1) * Math.min(1, 0.35 + k);
+    return tier * (1 + ((this.stage.hpK * this.t) / 100) * (0.5 + 0.6 * k));
   }
   dmgScale() {
     return this.diff.dmg * (1 + (this.stage.dmgK * Math.min(this.t, 330)) / 300);
@@ -487,6 +490,23 @@ export class Game {
           this.hitEnemy(e, s.dmg, s.x - s.vx * 0.02, s.y - s.vy * 0.02, 60);
           if (s.pierce-- <= 0) s.dead = true;
         });
+      } else if (s.kind === 'arrow') {
+        s.life -= dt;
+        if (s.life <= 0) {
+          s.dead = true;
+          continue;
+        }
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        this.grid.query(s.x, s.y, s.r + 18, (e) => {
+          if (e.dead) return;
+          const dx = e.x - s.x;
+          const dy = e.y - s.y;
+          const rr = e.r + s.r;
+          if (dx * dx + dy * dy > rr * rr || s.hits.includes(e.uid)) return;
+          s.hits.push(e.uid);
+          this.hitEnemy(e, s.dmg, s.x - s.vx * 0.02, s.y - s.vy * 0.02, 80);
+        });
       } else if (s.kind === 'leaf') {
         s.life -= dt;
         s.spin += dt * 14;
@@ -675,9 +695,11 @@ export class Game {
     for (const w of p.weapons) {
       if (w.level < MAX_WEAPON_LEVEL) cands.push({ kind: 'weapon', id: w.id, level: w.level + 1, w: 3 });
     }
+    // une arme trouvée tard arrive déjà améliorée : varier son équipement reste toujours payant
+    const fresh = 1 + (this.t > 45) + (this.t > 120);
     if (nW < MAX_WEAPON_SLOTS) {
       for (const id of this.unlocked) {
-        if (!p.weapons.some((w) => w.id === id)) cands.push({ kind: 'weapon', id, level: 1, w: nW < 2 ? 4 : 2 });
+        if (!p.weapons.some((w) => w.id === id)) cands.push({ kind: 'weapon', id, level: fresh, isNew: true, w: nW < 2 ? 4 : 2 });
       }
     }
     for (const id in p.passives) {
@@ -689,7 +711,7 @@ export class Game {
       }
     }
     // une évolution disponible est toujours proposée en premier
-    const evo = p.weapons.find((w) => w.level === MAX_WEAPON_LEVEL && p.passives[WEAPONS[w.id].evo.with]);
+    const evo = p.weapons.find((w) => w.level === MAX_WEAPON_LEVEL && this.t >= EVO_TIME && p.passives[WEAPONS[w.id].evo.with]);
     const out = evo ? [{ kind: 'weapon', id: evo.id, level: EVO_LEVEL, evo: true }] : [];
     while (out.length < n && cands.length) {
       let total = 0;
@@ -726,7 +748,11 @@ export class Game {
       if (w) {
         w.level = c.level;
         refreshWeaponStats(this, w);
-      } else this.addWeapon(c.id);
+      } else {
+        const nw = this.addWeapon(c.id);
+        nw.level = c.level;
+        refreshWeaponStats(this, nw);
+      }
     } else if (c.kind === 'passive') {
       p.passives[c.id] = c.level;
       this.recompute();

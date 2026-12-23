@@ -7,7 +7,7 @@ export function botInput(g, skill = 1) {
   const p = g.p;
   let fx = 0;
   let fy = 0;
-  const ranged = p.weapons.some((w) => ['wand', 'leaf', 'bomb', 'zap'].includes(w.id));
+  const ranged = p.weapons.some((w) => ['wand', 'leaf', 'bomb', 'zap', 'bow'].includes(w.id));
   const R = ranged ? 150 : 70;
   g.grid.query(p.x, p.y, R, (e) => {
     if (e.dead) return;
@@ -94,7 +94,7 @@ export function botInput(g, skill = 1) {
 export function botChoose(g) {
   const sc = g.choices.map((c) => {
     if (c.evo) return 9;
-    if (c.kind === 'weapon') return c.level === 1 ? 5 : 4 + c.level * 0.1;
+    if (c.kind === 'weapon') return c.isNew ? 5 : 4 + c.level * 0.1;
     if (c.kind === 'passive') {
       const pr = { power: 3.4, quick: 3.2, heart: 3, sneaker: 2.4, regen: 2, magnet: 2, bubble: 2.6, wisdom: 2.2, clover: 2.2 };
       const pairs = g.p.weapons.some((w) => WEAPONS[w.id].evo.with === c.id && !g.p.passives[c.id]);

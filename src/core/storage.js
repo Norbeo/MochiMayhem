@@ -6,7 +6,6 @@ export function defaultSave() {
     v: 1,
     coins: 0,
     heroes: ['mochi'],
-    weapons: ['wand', 'orbit', 'slash'],
     metaLv: {},
     // tier = plus haute difficulté gagnée (0 à 3)
     stages: Object.fromEntries(['meadow', 'cave', 'frosty', 'volcano'].map((id) => [id, { wins: 0, best: 0, tier: 0 }])),
@@ -44,6 +43,7 @@ export function loadSave(suffix = '') {
     raw = null;
   }
   cache = merge(defaultSave(), raw || {});
+  delete cache.weapons; // anciennes sauvegardes : les armes suivent maintenant les héros
   // sauvegardes d'avant les difficultés : un monde déjà gagné compte pour la première
   for (const s of Object.values(cache.stages)) if (s.wins > 0 && !s.tier) s.tier = 1;
   return cache;

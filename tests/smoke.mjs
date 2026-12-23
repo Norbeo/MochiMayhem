@@ -141,8 +141,9 @@ await click('#nav button[data-arg="heroes"]');
 await click('[data-act="hero-buy"][data-arg="boba"]');
 ok(await ev(() => window.__mm.app.save.heroes.includes('boba')), 'héros Boba débloqué');
 ok(await ev(() => window.__mm.app.save.selHero) === 'boba', 'Boba sélectionné');
-await click('[data-act="weapon-buy"][data-arg="leaf"]');
-ok(await ev(() => window.__mm.app.save.weapons.includes('leaf')), 'arme Leaf Boomerang achetée');
+ok(await p.locator('.w-row:not(.locked)').count() === 2 && await p.locator('.w-row.locked').count() === 6, 'armurerie : seules les armes des 2 héros possédés sont débloquées');
+ok(!(await p.locator('[data-act="weapon-buy"]').count()), 'aucune arme ne s\'achète à part');
+ok(await ev(async () => { const { HEROES } = await import('/src/data/heroes.js'); const { WEAPON_ORDER } = await import('/src/data/weapons.js'); const s = Object.values(HEROES).map((h) => h.start); return new Set(s).size === s.length && s.length === WEAPON_ORDER.length; }), 'chaque héros a son arme exclusive');
 
 console.log('# Boutique');
 await click('#nav button[data-arg="shop"]');
@@ -158,7 +159,7 @@ ok(await p.isVisible('#vipBadge'), 'badge VIP visible après achat du Pass VIP')
 
 console.log('# Évolution d\'arme, boss distancé');
 await click('#nav button[data-arg="home"]');
-await ev(() => { window.__mm.app.save.selHero = 'mochi'; window.__mm.startRun(); const g = window.__mm.app.game; g.p.weapons[0].level = 6; g.p.passives.quick = 1; g.recompute(); g.addXp(g.p.xpNeed + 1); });
+await ev(() => { window.__mm.app.save.selHero = 'mochi'; window.__mm.startRun(); const g = window.__mm.app.game; g.t = 110; g.p.weapons[0].level = 6; g.p.passives.quick = 1; g.recompute(); g.addXp(g.p.xpNeed + 1); });
 await wait(400);
 ok(await p.isVisible('#overlay .choice.evo'), 'évolution proposée (arme niv. 6 + passif associé)');
 await click('#overlay .choice.evo');
@@ -250,6 +251,7 @@ await click('.tier:nth-child(2)');
 await click('[data-act="play"]');
 await wait(300);
 ok(await ev(() => window.__mm.app.game.tier) === 2, 'partie lancée en Difficile');
+ok(await ev(() => window.__mm.app.game.unlocked.length === window.__mm.app.save.heroes.length), 'en partie, seules les armes des héros possédés peuvent apparaître');
 await ev(() => window.__mm.app.actions.quitRun());
 await wait(200);
 await click('#overlay [data-act="home"]');
@@ -275,12 +277,12 @@ ok(await ev(() => [...document.images].every((i) => i.complete && i.naturalWidth
 
 console.log('# Ancienne sauvegarde');
 const old = await b.newContext({ viewport: { width: 390, height: 844 } });
-await old.addInitScript(() => localStorage.setItem('mochimayhem.save', JSON.stringify({ v: 1, coins: 77, heroes: ['mochi', 'boba'], stages: { meadow: { wins: 2, best: 300 }, cave: { wins: 0, best: 90 }, frosty: { wins: 0, best: 0 } } })));
+await old.addInitScript(() => localStorage.setItem('mochimayhem.save', JSON.stringify({ v: 1, coins: 77, heroes: ['mochi', 'boba'], weapons: ['wand', 'orbit', 'slash', 'leaf'], stages: { meadow: { wins: 2, best: 300 }, cave: { wins: 0, best: 90 }, frosty: { wins: 0, best: 0 } } })));
 const p2 = await old.newPage();
 p2.on('pageerror', (e) => errors.push(e.message));
 await p2.goto(URL);
 await p2.waitForSelector('.btn.play');
-ok(await p2.evaluate(() => { const s = window.__mm.app.save; return s.coins === 77 && s.stages.meadow.tier === 1 && s.stages.volcano.wins === 0 && s.heroes.length === 2; }), 'progression conservée, nouveau monde ajouté');
+ok(await p2.evaluate(() => { const s = window.__mm.app.save; return s.coins === 77 && s.stages.meadow.tier === 1 && s.stages.volcano.wins === 0 && s.heroes.length === 2 && !s.weapons; }), 'progression conservée, nouveau monde ajouté');
 
 console.log('# Erreurs console');
 ok(errors.length === 0, `aucune erreur JS (${errors.length})`);

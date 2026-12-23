@@ -59,7 +59,7 @@ export function describeChoice(c, g) {
   if (c.kind === 'weapon') {
     const w = WEAPONS[c.id];
     if (c.evo) return { icon: weaponIcon(c.id, true), name: w.evo.name, desc: weaponUpgradeText(c.id, c.level), hint: '', level: c.level, evo: true };
-    return { icon: weaponIcon(c.id), name: w.name, desc: weaponUpgradeText(c.id, c.level), hint: evoHint(c, g), level: c.level, isNew: c.level === 1 };
+    return { icon: weaponIcon(c.id), name: w.name, desc: weaponUpgradeText(c.id, c.isNew ? 1 : c.level), hint: evoHint(c, g), level: c.level, isNew: c.isNew };
   }
   if (c.kind === 'passive') {
     const p = PASSIVES[c.id];
