@@ -24,7 +24,7 @@ Images déposées par lui dans C:\Users\PC_Gamer\Downloads\RPG\MochiMayhem (P01 
 - [x] P06 9 icônes de passifs — MAHegPFcRn4
 - [x] P07 8 icônes d'améliorations permanentes — MAHegJ5ygf0
 - [x] P08 projectiles et effets : étoile, perle, feuille, bombe, tir ennemi, arc de coup, explosion, éclair + versions évoluées (traînées vers la droite : retourner à la découpe) — MAHegCFnG88
-- [ ] P09 objets : 3 gemmes, pièce, tas de pièces, coeur, aimant, coffre fermé, coffre ouvert
+- [x] P09 objets : 3 gemmes, pièce, tas de pièces, coeur, aimant, coffre fermé, coffre ouvert — MAHegOjI4AE
 - [ ] P10 icônes d'interface : accueil, héros, boosts, boutique, quêtes, réglages, pause, cadenas, pub, VIP, cadeau, relance
 - [ ] P11 décors Candy Meadow / [ ] P12 décors Choco Cave / [ ] P13 décors Frosty Fizz (8 objets chacun)
 - [ ] P14 sol Meadow / [ ] P15 sol Cave / [ ] P16 sol Frosty (textures vues de dessus, raccordables)
