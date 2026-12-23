@@ -35,7 +35,7 @@ Images déposées par lui dans C:\Users\PC_Gamer\Downloads\RPG\MochiMayhem (P01 
 - [x] P24 visuel Play Store (paysage) (peu de place à gauche : étendre le ciel ou réduire le logo) — MAHeg8sYPkA
 
 ## Contenu supplémentaire
-- [ ] P25 3 nouveaux héros
+- [x] P25 3 nouveaux héros — MAHehCnTTpI
 - [ ] P26 monde 4 « Caramel Volcano » : 6 nouveaux ennemis
 - [ ] P27 monde 4 : 2 nouveaux boss
 - [ ] P28 décors monde 4 / [ ] P29 sol monde 4 / [ ] P30 paysage monde 4
