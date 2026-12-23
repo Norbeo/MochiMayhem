@@ -27,7 +27,7 @@ Images déposées par lui dans C:\Users\PC_Gamer\Downloads\RPG\MochiMayhem (P01 
 - [x] P09 objets : 3 gemmes, pièce, tas de pièces, coeur, aimant, coffre fermé, coffre ouvert — MAHegOjI4AE
 - [x] P10 icônes d'interface : accueil, héros, boosts, boutique, quêtes, réglages, pause, cadenas, pub, VIP, cadeau, relance — MAHegauBvQM
 - [x] P11 décors Candy Meadow — MAHegctT5uU / [x] P12 décors Choco Cave — MAHegXr5BFw / [x] P13 décors Frosty Fizz (8 objets chacun) — MAHegYvD-GI
-- [x] P14 sol Meadow — MAHegWESLNw / [x] P15 sol Cave — MAHegmb1Rvk / [ ] P16 sol Frosty (textures vues de dessus, raccordables)
+- [x] P14 sol Meadow — MAHegWESLNw / [x] P15 sol Cave — MAHegmb1Rvk / [x] P16 sol Frosty (textures vues de dessus, raccordables) — MAHegkC94AY
 - [ ] P17 paysage Meadow / [ ] P18 paysage Cave / [ ] P19 paysage Frosty (16:9)
 - [ ] P20 fond du menu (9:16) / [ ] P21 écran de chargement, héros en groupe (9:16)
 - [ ] P22 icône de l'app (1:1)
