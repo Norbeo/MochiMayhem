@@ -30,7 +30,7 @@ Images déposées par lui dans C:\Users\PC_Gamer\Downloads\RPG\MochiMayhem (P01 
 - [x] P14 sol Meadow — MAHegWESLNw / [x] P15 sol Cave — MAHegmb1Rvk / [x] P16 sol Frosty (textures vues de dessus, raccordables) — MAHegkC94AY
 - [x] P17 paysage Meadow — MAHegryln7c / [x] P18 paysage Cave — MAHegm36iUo / [x] P19 paysage Frosty (16:9) — MAHegnffcm8
 - [x] P20 fond du menu (9:16) — MAHegwuF8qQ / [x] P21 écran de chargement, héros en groupe (9:16) — MAHeg6NIv_4
-- [ ] P22 icône de l'app (1:1)
+- [x] P22 icône de l'app (1:1) — MAHeg6-f7Uc
 - [ ] P23 boutique : pack de départ, pass VIP, pièces gratuites
 - [ ] P24 visuel Play Store (paysage)
 
