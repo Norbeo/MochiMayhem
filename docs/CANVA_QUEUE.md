@@ -22,7 +22,7 @@ Images déposées par lui dans C:\Users\PC_Gamer\Downloads\RPG\MochiMayhem (P01 
 - [x] P04 boss B : Pickle Baron, Jelly King, Gumdrop Giant (2 poses chacun) — MAHef1SoR28
 - [x] P05 12 icônes d'armes : 6 armes + 6 évolutions — MAHegLhWxTI
 - [x] P06 9 icônes de passifs — MAHegPFcRn4
-- [ ] P07 8 icônes d'améliorations permanentes
+- [x] P07 8 icônes d'améliorations permanentes — MAHegJ5ygf0
 - [ ] P08 projectiles et effets : étoile, perle, feuille, bombe, tir ennemi, arc de coup, explosion, éclair + versions évoluées
 - [ ] P09 objets : 3 gemmes, pièce, tas de pièces, coeur, aimant, coffre fermé, coffre ouvert
 - [ ] P10 icônes d'interface : accueil, héros, boosts, boutique, quêtes, réglages, pause, cadenas, pub, VIP, cadeau, relance
