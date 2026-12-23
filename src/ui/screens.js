@@ -1,6 +1,6 @@
 // Écrans de menu : accueil, héros/armurerie, améliorations permanentes. Boutique et quêtes sont dans shopQuests.js.
 import { app } from '../app.js';
-import { $, $$, bindActions, toast } from './dom.js';
+import { $, $$, bindActions, toast, modal } from './dom.js';
 import { t, fmtNum, fmtTime } from '../core/i18n.js';
 import { persist } from '../core/storage.js';
 import { sfx } from '../core/audio.js';
@@ -8,7 +8,10 @@ import { HEROES, HERO_ORDER, weaponOwner } from '../data/heroes.js';
 import { WEAPONS, WEAPON_ORDER } from '../data/weapons.js';
 import { STAGE_ORDER, TIERS } from '../data/stages.js';
 import { META_UPGRADES, META_ORDER, META_MAX, metaCost } from '../data/metaUpgrades.js';
-import { buyHero, buyMeta, metaLevel, stageUnlocked, maxTier, playTier, ownsHero, ownsWeapon, canBuyMeta } from '../meta/progress.js';
+import { ENDLESS, endlessOpen, buyHero, buyMeta, metaLevel, stageUnlocked, maxTier, playTier, ownsHero, ownsWeapon, canBuyMeta } from '../meta/progress.js';
+import { heroProgress, SHARE_LEVEL, MAX_HERO_LEVEL } from '../meta/heroLevels.js';
+import { todayChallenge } from '../meta/missions.js';
+import { DAILY_REWARD } from '../data/daily.js';
 import { heroImage, artURL, image, ic, COIN } from '../art.js';
 import { weaponIcon } from './describe.js';
 import { renderShop, shopHandlers } from './shopQuests.js';
@@ -39,6 +42,7 @@ export function initMenu() {
       renderAll();
     },
     play: () => app.actions.startRun(),
+    daily: () => openDaily(),
     'hero-select': (id) => {
       app.save.selHero = id;
       persist();
@@ -104,6 +108,22 @@ function renderNav() {
   }).join('');
 }
 
+async function openDaily() {
+  const c = todayChallenge(app.save);
+  const h = HEROES[c.heroId];
+  const { won } = app.save.challenge;
+  const go = await modal({
+    title: t('daily.title'),
+    body: `<div class="daily" style="background-image:url('${artURL('stage_' + c.stageId)}')"><img src="${heroImage(c.heroId)}" alt="${h.name}"></div>
+      <h3 class="rule">${t('rule.' + c.rule)}</h3><p>${t(`rule.${c.rule}.d`)}</p>
+      <div class="chips" style="justify-content:center"><span class="chip">${h.name}</span><span class="chip">${weaponIcon(h.start)} ${WEAPONS[h.start].name}</span></div>
+      <p class="muted">${t(c.rule === 'solo' ? 'daily.noteSolo' : 'daily.note')}</p>
+      <div class="chip unlock">${won ? `${t('daily.done')} ✓` : `${t('daily.reward')} +${DAILY_REWARD} ${COIN}`}</div>`,
+    buttons: [{ label: t('home.play'), value: true }, { label: t('daily.later'), cls: 'white sm', value: false }],
+  });
+  if (go) app.actions.startRun('daily');
+}
+
 function pickStage(dir) {
   const i = STAGE_ORDER.indexOf(app.save.selStage);
   const n = (i + dir + STAGE_ORDER.length) % STAGE_ORDER.length;
@@ -130,16 +150,21 @@ export function renderAll() {
 function renderHome(save) {
   const sid = save.selStage;
   const unlocked = stageUnlocked(save, sid);
-  const { best, wins, tier } = save.stages[sid];
+  const { best, wins, tier, endless } = save.stages[sid];
   const cur = playTier(save);
-  const sub = !unlocked ? t('home.locked') : wins ? t('home.cleared', { t: fmtTime(best) }) : best ? t('home.best', { t: fmtTime(best) }) : t('home.new');
+  const sub = cur === ENDLESS ? t('home.best', { t: endless ? fmtTime(endless) : '-' }) : !unlocked ? t('home.locked') : wins ? t('home.cleared', { t: fmtTime(best) }) : best ? t('home.best', { t: fmtTime(best) }) : t('home.new');
   const hero = HEROES[save.selHero];
   const login = !save.login.claimed;
   const gems = TIERS.map((_, i) => {
     const n = i + 1;
     const open = unlocked && n <= maxTier(save, sid);
     return `<button class="tier ${n <= tier ? 'won' : ''} ${open && n === cur ? 'on' : ''} ${open ? '' : 'off'}" data-act="tier" data-arg="${n}" aria-label="${t('tier.' + n)}">${open ? ic(`item/gem${i}`) : ic('icon/ui_lock')}<span>${t('tier.' + n)}</span></button>`;
-  }).join('');
+  }).join('') + (() => {
+    const open = endlessOpen(save, sid);
+    return `<button class="tier won ${cur === ENDLESS ? 'on' : ''} ${open ? '' : 'off'}" data-act="tier" data-arg="${ENDLESS}" aria-label="${t('tier.4')}">${open ? ic('icon/w_orbit_evo') : ic('icon/ui_lock')}<span>${t('tier.4')}</span></button>`;
+  })();
+  todayChallenge(save);
+  const todo = !save.challenge.won;
   return `
     <div class="logo"><span class="l1">Mochi</span><span class="l2">Mayhem</span></div>
     <div class="hero-stage"><img class="hero-big" data-act="nav" data-arg="heroes" alt="${hero.name}" src="${heroImage(save.selHero)}"></div>
@@ -150,6 +175,7 @@ function renderHome(save) {
     </div>
     <div class="tiers">${gems}</div>
     <button class="btn play ${unlocked ? '' : 'off'}" data-act="play">${t('home.play')}</button>
+    <button class="daily-btn ${todo ? 'todo' : ''}" data-act="daily">${ic('item/chest')}<span>${t('daily.btn')}</span></button>
     ${login ? `<button class="gift-btn" data-act="nav" data-arg="quests" aria-label="${t('home.login')}">${ic('icon/ui_gift')}</button>` : ''}`;
 }
 
@@ -159,6 +185,10 @@ function renderHeroes(save) {
     const owned = ownsHero(save, id);
     const sel = save.selHero === id;
     const w = WEAPONS[h.start];
+    const lv = heroProgress(save, id);
+    const [stat, val] = Object.entries(h.share)[0];
+    const gift = `+${stat === 'regen' ? `${val}/s` : `${Math.round(val * 100)}%`} ${t('p.' + stat)}`;
+    const next = lv.level >= MAX_HERO_LEVEL ? t('hl.max') : lv.level >= SHARE_LEVEL ? t('hl.next10') : t('hl.next5', { b: gift });
     let btn;
     if (!owned) btn = `<button class="btn gold sm ${save.coins >= h.cost ? '' : 'off'}" data-act="hero-buy" data-arg="${id}">${COIN} ${fmtNum(h.cost)}</button>${app.demo ? ` <button class="btn mint sm" data-act="hero-select" data-arg="${id}">${t(sel ? 'hero.selected' : 'hero.try')}</button>` : ''}`;
     else if (sel) btn = `<span class="chip" style="background:var(--mint)">${t('hero.selected')}</span>`;
@@ -167,6 +197,7 @@ function renderHeroes(save) {
       <img class="face" src="${heroImage(id)}" alt="${h.name}">
       <div class="info"><b>${h.name}</b>
         <div class="chips"><span class="chip">${t(h.traitKey)} ${h.traitVal}</span><span class="chip">${weaponIcon(w.id)} ${w.name}</span></div>
+        ${owned ? `<div class="hero-xp"><b>${t('lvl.lv', { n: lv.level })}</b><div class="prog"><i style="width:${lv.pct}%"></i></div></div><small class="muted">${next}</small>` : ''}
         <div style="margin-top:4px">${btn}</div></div></div>`;
   }).join('');
   const weapons = WEAPON_ORDER.map((id) => {
@@ -177,7 +208,7 @@ function renderHeroes(save) {
       : `<span class="chip need"><img class="ic" src="${heroImage(h)}" alt="">${HEROES[h].name}</span>`;
     return `<div class="card w-row ${owned ? '' : 'locked'}"><div class="wi">${weaponIcon(id)}</div><div class="col" style="flex:1;min-width:0"><b style="font-size:19px;font-weight:800">${w.name}</b><span class="muted">${t(`w.${id}.d`)}</span></div>${btn}</div>`;
   }).join('');
-  return `<h2>${t('heroes.title')}</h2>${heroes}<h2 style="margin-top:14px">${t('armory.title')}</h2><div class="muted" style="text-align:center;margin-bottom:6px">${t('armory.note')}</div>${weapons}`;
+  return `<h2>${t('heroes.title')}</h2><div class="muted" style="text-align:center;margin-bottom:6px">${t('hl.note')}</div>${heroes}<h2 style="margin-top:14px">${t('armory.title')}</h2><div class="muted" style="text-align:center;margin-bottom:6px">${t('armory.note')}</div>${weapons}`;
 }
 
 function renderUpgrades(save) {

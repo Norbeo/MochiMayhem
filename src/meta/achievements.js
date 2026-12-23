@@ -1,10 +1,13 @@
 // Succès : conditions calculées à partir des stats persistantes.
 import { HERO_ORDER } from '../data/heroes.js';
 import { META_MAX } from '../data/metaUpgrades.js';
+import { heroProgress } from './heroLevels.js';
 import { STAGE_ORDER, TIERS } from '../data/stages.js';
 
 const maxMeta = (s) => Math.max(0, ...Object.values(s.metaLv));
 
+const best = (s) => Math.max(...HERO_ORDER.map((h) => heroProgress(s, h).level));
+const longest = (s) => Math.max(...STAGE_ORDER.map((id) => s.stages[id].endless));
 const worldGems = (s) => STAGE_ORDER.reduce((n, id) => n + s.stages[id].tier, 0);
 
 export const ACHIEVEMENTS = [
@@ -26,6 +29,13 @@ export const ACHIEVEMENTS = [
   { id: 'meta_max', reward: 400, prog: (s) => [maxMeta(s), META_MAX] },
   { id: 'cave_win', reward: 250, prog: (s) => [s.stages.cave.wins, 1] },
   { id: 'frosty_win', reward: 500, prog: (s) => [s.stages.frosty.wins, 1] },
+  { id: 'hero_lv5', reward: 200, prog: (s) => [best(s), 5] },
+  { id: 'hero_lv10', reward: 800, prog: (s) => [best(s), 10] },
+  { id: 'heroes_lv5', reward: 1500, prog: (s) => [HERO_ORDER.filter((h) => heroProgress(s, h).level >= 5).length, 8] },
+  { id: 'endless_8', reward: 400, prog: (s) => [longest(s), 480] },
+  { id: 'endless_12', reward: 1200, prog: (s) => [longest(s), 720] },
+  { id: 'daily_1', reward: 100, prog: (s) => [s.stats.challenges || 0, 1] },
+  { id: 'daily_10', reward: 700, prog: (s) => [s.stats.challenges || 0, 10] },
   { id: 'volcano_win', reward: 900, prog: (s) => [s.stages.volcano.wins, 1] },
   { id: 'gems_6', reward: 600, prog: (s) => [worldGems(s), 6] },
   { id: 'gems_all', reward: 2000, prog: (s) => [worldGems(s), STAGE_ORDER.length * TIERS.length] },

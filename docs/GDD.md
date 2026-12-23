@@ -23,12 +23,12 @@ Durée cible : victoire en 4:45 à 5:30 ; défaite en général entre 2:30 et 5:
 |---|---|---|---|
 | Mochi (lapin-riz) | Sparkle Wand | +10 % XP | Gratuit |
 | Boba (chat bubble tea) | Pearl Orbit niv. 3 | +12 % vitesse | 400 |
-| Pudding (chiot chevalier) | Sugar Slash niv. 3 | +25 % PV | 1 400 |
-| Matcha (grenouille) | Leaf Boomerang niv. 2 | +15 % zone | 3 200 |
-| Macaron (oiseau archer) | Berry Bow niv. 2 | +15 % critique | 5 500 |
-| Cocoa (ours) | Cocoa Bomb niv. 2 | +15 % dégâts | 8 000 |
-| Dango (hamster) | Dango Spear niv. 3 | -12 % recharge | 11 000 |
-| Sundae (pingouin) | Zap Sprinkles niv. 2 | +1,2 PV/s | 15 000 |
+| Pudding (chiot chevalier) | Sugar Slash niv. 3 | +25 % PV | 1 000 |
+| Matcha (grenouille) | Leaf Boomerang niv. 2 | +15 % zone | 1 900 |
+| Macaron (oiseau archer) | Berry Bow niv. 2 | +15 % critique | 3 000 |
+| Cocoa (ours) | Cocoa Bomb niv. 2 | +15 % dégâts | 4 200 |
+| Dango (hamster) | Dango Spear niv. 3 | -12 % recharge | 5 600 |
+| Sundae (pingouin) | Zap Sprinkles niv. 2 | +1,2 PV/s | 7 500 |
 
 ## Armes (8, niveaux 1 à 6)
 Sparkle Wand (projectiles guidés), Pearl Orbit (perles en orbite), Sugar Slash (arc de mêlée),
@@ -56,7 +56,7 @@ Chaque niveau : décor, pool d'ennemis, boss et multiplicateurs propres.
 - **Améliorations permanentes** (niveau 10 max) : Vitality, Strength, Swiftness, Haste, Magnet, Wisdom, Greed, Luck.
 - **Déblocages** : héros, chacun avec son arme exclusive.
 - **Missions quotidiennes** : 3 par jour (graine = date) + **série de connexion** sur 7 jours.
-- **Succès** : 25, avec récompense en pièces.
+- **Succès** : 32, avec récompense en pièces.
 
 ## Monétisation (sans promesse de revenus)
 - **Pub récompensée** : ressusciter (1×/partie), doubler les gains, relancer les choix (max 2/partie), bonus de pièces boutique (3×/jour).
@@ -70,3 +70,12 @@ Chaque niveau : décor, pool d'ennemis, boss et multiplicateurs propres.
 - UI en DOM/CSS (menus, HUD), services (`ads`, `iap`, `consent`) avec implémentations web simulées pour tester dans le navigateur.
 - Sauvegarde locale versionnée (localStorage), i18n FR/EN.
 - Art : 31 planches Canva découpées en 154 images par `scripts/art/build.py` (liste : `docs/CANVA_QUEUE.md`). Aucun dessin en code pour les personnages, décors, armes ou icônes ; les animations sont faites en code à partir d'une seule image.
+
+## Rejouabilité (0.6)
+- **Mode sans fin** : ouvert quand un monde est gagné. Après 5 min, vagues toutes les 35 s (nuée, élites, boss au hasard) et ennemis de plus en plus forts. Record par monde.
+- **Niveaux de héros** (1 à 10) : +2 % dégâts et PV par niveau. Niv. 5 : bonus partagé avec tous les héros. Niv. 10 : talent doublé. Données : `src/meta/heroLevels.js`.
+- **Défi du jour** : héros, monde et règle imposés (7 règles, `src/data/daily.js`), améliorations prêtées, 500 pièces une fois par jour.
+- **Boss** : entrée en scène (combat figé, caméra, bandes de cinéma) et une attaque signature chacun (`src/game/enemyAI.js`).
+- **Coffres** : ouverture animée ; coffre chanceux = les 3 améliorations (22 %, 50 % sur un boss).
+- **Musiques** : `src/core/music.js`, 6 morceaux (menu, 4 mondes, boss).
+- **Outils** : `node scripts/journey.mjs` simule un parcours complet (46 à 65 parties pour tout gagner avec le robot).

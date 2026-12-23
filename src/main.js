@@ -16,13 +16,17 @@ import { WEAPONS } from './data/weapons.js';
 import { loadArt, artURL } from './art.js';
 import { $, applyI18n, toast, modal, closeModal } from './ui/dom.js';
 import { initMenu, renderAll, showTab, placeMenuArt } from './ui/screens.js';
-import { initRun, showHud, updateHud, banner, bossBanner, hurtFlash, showTutorial, showLevelUp, showPause, showRevive, showResult, hideOverlay, markDoubled, rerollsLeft } from './ui/run.js';
+import { initRun, showHud, updateHud, banner, hurtFlash, showTutorial, showLevelUp, showChest, bossEntrance, showPause, showRevive, showResult, hideOverlay, markDoubled, rerollsLeft } from './ui/run.js';
 import { installMocks } from './ui/mocks.js';
 import { initIap, hasVip } from './services/iap.js';
 import { initAds, showRewarded, rewardedAvailable, maybeShowInterstitial } from './services/ads.js';
 import { isNative } from './services/platform.js';
-import { currentBonus, unlockedWeapons, stageUnlocked, playTier, runReward, applyRun, applyEntitlements } from './meta/progress.js';
-import { ensureDaily, updateMissions, refreshLogin } from './meta/missions.js';
+import { currentBonus, unlockedWeapons, stageUnlocked, playTier, ENDLESS, runReward, applyRun, applyEntitlements } from './meta/progress.js';
+import { ensureDaily, updateMissions, refreshLogin, todayChallenge } from './meta/missions.js';
+import { gainHeroXp, heroProgress } from './meta/heroLevels.js';
+import { bonusFromLevels } from './meta/bonuses.js';
+import { META_ORDER } from './data/metaUpgrades.js';
+import { DAILY_META, DAILY_TIER } from './data/daily.js';
 
 const flow = { level: false, dead: false, finished: false, result: null };
 let last = 0;
@@ -42,20 +46,28 @@ async function watchAd(placement) {
 }
 
 // ---------------------------------------------------------------- démarrage d'une partie
-function startRun() {
+/** mode : 'daily' pour le défi du jour ; sinon le monde et la difficulté choisis à l'accueil (dont le mode sans fin). */
+function startRun(mode) {
   const save = app.save;
-  if (!stageUnlocked(save, save.selStage)) {
+  const daily = mode === 'daily' ? todayChallenge(save) : null;
+  if (!daily && !stageUnlocked(save, save.selStage)) {
     toast(t('home.locked'));
     return;
   }
   ensureDaily(save);
   unlockAudio();
+  const endless = !daily && playTier(save) === ENDLESS;
+  if (daily) save.challenge.tries++;
+  // défi : mêmes améliorations prêtées et toutes les armes, pour que chacun parte à égalité
+  const setup = daily ? {
+    mode: 'daily', heroId: daily.heroId, stageId: daily.stageId, rule: daily.rule, tier: DAILY_TIER[daily.stageId],
+    bonus: bonusFromLevels(Object.fromEntries(META_ORDER.map((id) => [id, DAILY_META]))),
+  } : {
+    mode: endless ? 'endless' : 'normal', heroId: save.selHero, stageId: save.selStage, tier: endless ? 1 : playTier(save),
+    heroLevel: heroProgress(save, save.selHero).level, bonus: currentBonus(save), weapons: unlockedWeapons(save),
+  };
   const g = new Game({
-    heroId: save.selHero,
-    stageId: save.selStage,
-    tier: playTier(save),
-    bonus: currentBonus(save),
-    weapons: unlockedWeapons(save),
+    ...setup,
     seed: (Math.random() * 1e9) | 0,
     vip: hasVip(),
     fx: true,
@@ -66,12 +78,14 @@ function startRun() {
   app.paused = false;
   flow.level = flow.dead = flow.finished = false;
   flow.result = null;
-  app.renderer.setStage(STAGES[save.selStage]);
+  app.renderer.setStage(g.stage);
   app.renderer.reset();
   hideOverlay();
   showHud(true);
   app.input.setEnabled(true);
-  startMusic('battle');
+  startMusic(g.stageId);
+  if (daily) banner(t('rule.' + daily.rule));
+  else if (endless) banner(t('tier.4'));
   if (!save.tutorialDone) {
     showTutorial(true);
     setTimeout(() => showTutorial(false), 4500);
@@ -109,6 +123,7 @@ function finishRun(g) {
   const rw = runReward(summary, save, vip);
   const coins = rw.base + rw.vipBonus;
   applyRun(save, summary, coins + rw.first);
+  const hero = gainHeroXp(save, summary);
   save.stats.revives += g.revivesUsed;
   save.stats.rerolls += g.rerollsUsed;
   updateMissions(save, summary);
@@ -116,7 +131,7 @@ function finishRun(g) {
   const unlocked = after.find((s) => !before.includes(s)) || null;
   persistNow();
   flow.result = { summary, base: rw.base, coins, vip, doubled: false };
-  showResult({ won: summary.won, summary, coins, first: rw.first, vip, unlockedStage: unlocked, canDouble: !vip && rewardedAvailable() });
+  showResult({ won: summary.won, summary, coins, first: rw.first, record: rw.record, hero, vip, unlockedStage: unlocked, canDouble: !vip && rewardedAvailable() });
   sfx(summary.won ? 'win' : 'lose');
   stopMusic();
   renderAll();
@@ -205,6 +220,7 @@ Object.assign(app.actions, {
 
 // ---------------------------------------------------------------- évènements du moteur (sons, vibrations, bannières)
 function onGameEvent(ev) {
+  const g = app.game;
   switch (ev.type) {
     case 'dmg': sfx('hit'); break;
     case 'kill': sfx('kill'); break;
@@ -221,15 +237,22 @@ function onGameEvent(ev) {
     case 'zap': sfx('zap'); break;
     case 'heal': sfx('heal'); break;
     case 'magnet': sfx('magnet'); break;
-    case 'chest': sfx('chest'); break;
-    case 'levelup': sfx('levelup'); break;
+    case 'chest': break; // le son est joué à l'ouverture
+    case 'land': sfx('land'); break;
+    case 'bossEnd':
+      if (g.state !== 'won') startMusic(g.stageId);
+      break;
+    case 'levelup':
+      if (!g.chestPick) sfx('levelup');
+      break;
     case 'evolve':
       sfx('evolve');
       banner(t('evo.done', { n: WEAPONS[ev.id].evo.name }), artURL(`icon/w_${ev.id}_evo`));
       break;
     case 'boss':
       sfx('boss');
-      bossBanner(ev.id, ev.name);
+      startMusic('boss');
+      bossEntrance(ev.name);
       break;
     case 'milestone':
       sfx('coin');
@@ -275,7 +298,8 @@ function frame(ts) {
     if (g.state === 'levelup' && !flow.level) {
       flow.level = true;
       app.input.setEnabled(false);
-      showLevelUp(g);
+      if (g.chestPick) showChest(g);
+      else showLevelUp(g);
     }
     if (g.state === 'dead' && !flow.dead && !flow.finished) {
       flow.dead = true;

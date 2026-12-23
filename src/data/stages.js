@@ -40,7 +40,7 @@ export const STAGES = {
     id: 'cave', name: 'Choco Cave',
     base: '#d9b99a',
     dens0: 8, densK: 0.55, cap: 235,
-    hpK: 1.9, dmgK: 1.0, speedK: 0.3, xpMult: 1.15, coinMult: 1.4,
+    hpK: 2.3, dmgK: 1.2, speedK: 0.3, xpMult: 1.12, coinMult: 1.4,
     pools: [
       { from: 0, w: { gumdrop: 6, lemonlet: 4, pickleton: 3 } },
       { from: 30, w: { gumdrop: 4, lemonlet: 4, pickleton: 3, bat: 3, cupcake: 2 } },
@@ -64,7 +64,7 @@ export const STAGES = {
   frosty: {
     id: 'frosty', name: 'Frosty Fizz',
     base: '#d6ecff',
-    dens0: 8, densK: 0.63, cap: 250,
+    dens0: 7, densK: 0.62, cap: 250,
     hpK: 2.6, dmgK: 1.05, speedK: 0.35, xpMult: 1.2, coinMult: 1.9,
     pools: [
       { from: 0, w: { lemonlet: 5, bat: 4, cupcake: 3, pickleton: 3 } },
@@ -90,7 +90,7 @@ export const STAGES = {
     id: 'volcano', name: 'Caramel Volcano',
     base: '#b89a96',
     dens0: 11, densK: 0.7, cap: 260,
-    hpK: 3.4, dmgK: 1.5, speedK: 0.35, xpMult: 1.2, coinMult: 2.5,
+    hpK: 3.8, dmgK: 1.6, speedK: 0.35, xpMult: 1.2, coinMult: 2.5,
     pools: [
       { from: 0, w: { chili: 6, ember: 6 } },
       { from: 30, w: { chili: 5, ember: 5, emberBat: 3, walnut: 2 } },

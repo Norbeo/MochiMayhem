@@ -4,9 +4,11 @@ import { WEAPON_ORDER } from '../data/weapons.js';
 import { STAGES, STAGE_ORDER, TIERS } from '../data/stages.js';
 import { META_UPGRADES, META_MAX, metaCost } from '../data/metaUpgrades.js';
 import { bonusFromLevels } from './bonuses.js';
+import { addShared } from './heroLevels.js';
+import { DAILY_REWARD } from '../data/daily.js';
 import { CONFIG } from '../config.js';
 
-export const currentBonus = (save) => bonusFromLevels(save.metaLv);
+export const currentBonus = (save) => addShared(save, bonusFromLevels(save.metaLv));
 export const metaLevel = (save, id) => save.metaLv[id] || 0;
 
 export function ownsHero(save, id) {
@@ -30,7 +32,13 @@ export function stageUnlocked(save, id) {
 
 /** Difficulté la plus haute jouable dans un monde (1 à 3). */
 export const maxTier = (save, id) => Math.min(TIERS.length, save.stages[id].tier + 1);
-export const playTier = (save) => Math.min(save.selTier, maxTier(save, save.selStage));
+export const ENDLESS = 4; // « difficulté » 4 du sélecteur : le mode sans fin, ouvert dès que le monde est gagné
+export const endlessOpen = (save, id) => save.stages[id].tier > 0;
+export function playTier(save) {
+  const id = save.selStage;
+  if (save.selTier === ENDLESS && endlessOpen(save, id)) return ENDLESS;
+  return Math.min(save.selTier, maxTier(save, id));
+}
 
 export function buyHero(save, id) {
   const h = HEROES[id];
@@ -58,6 +66,9 @@ export function runReward(summary, save, vip) {
   let c = summary.coinsPicked * 0.4 + summary.kills / 30 + summary.time / 20 + (summary.won ? 80 + idx * 40 : 0) + summary.bosses * 12;
   c *= stage.coinMult * TIERS[summary.tier - 1].coin * (1 + bonus.coins);
   c = Math.max(5, Math.round(c));
+  const s = summary;
+  if (s.mode === 'endless') return { base: c, vipBonus: vip ? c : 0, first: 0, record: s.time > save.stages[s.stageId].endless };
+  if (s.mode === 'daily') return { base: c, vipBonus: vip ? c : 0, first: s.won && !save.challenge.won ? DAILY_REWARD : 0 };
   // prime de première victoire à cette difficulté
   const first = summary.won && save.stages[summary.stageId].tier < summary.tier ? Math.round(TIERS[summary.tier - 1].bonus * (1 + idx * 0.5)) : 0;
   return { base: c, vipBonus: vip ? c : 0, first };
@@ -73,13 +84,18 @@ export function applyRun(save, summary, coins) {
   s.maxLevel = Math.max(s.maxLevel, summary.level);
   s.gems += summary.gems;
   s.coinsEarned += coins;
-  if (summary.won) {
-    s.wins++;
-    const st = save.stages[summary.stageId];
+  const st = save.stages[summary.stageId];
+  if (summary.won) s.wins++;
+  if (summary.mode === 'endless') st.endless = Math.max(st.endless, Math.floor(summary.time));
+  if (summary.mode === 'daily' && summary.won) {
+    save.challenge.won = true;
+    s.challenges = (s.challenges || 0) + 1;
+  }
+  if (summary.mode === 'normal' && summary.won) {
     st.wins++;
     st.tier = Math.max(st.tier, summary.tier);
   }
-  save.stages[summary.stageId].best = Math.max(save.stages[summary.stageId].best, Math.floor(summary.time));
+  if (summary.mode === 'normal') st.best = Math.max(st.best, Math.floor(summary.time));
   save.ads.totalRuns++;
   save.ads.runsSinceInter++;
   save.coins += coins;

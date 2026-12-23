@@ -7,8 +7,10 @@ export function defaultSave() {
     coins: 0,
     heroes: ['mochi'],
     metaLv: {},
+    heroXp: {}, // expérience par héros
+    challenge: { date: '', tries: 0, won: false }, // défi du jour
     // tier = plus haute difficulté gagnée (0 à 3)
-    stages: Object.fromEntries(['meadow', 'cave', 'frosty', 'volcano'].map((id) => [id, { wins: 0, best: 0, tier: 0 }])),
+    stages: Object.fromEntries(['meadow', 'cave', 'frosty', 'volcano'].map((id) => [id, { wins: 0, best: 0, tier: 0, endless: 0 }])),
     selHero: 'mochi',
     selStage: 'meadow',
     selTier: 1,

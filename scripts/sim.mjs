@@ -20,13 +20,13 @@ const METALV = +(args.meta || 0);
 const SEED = +(args.seed || 1);
 const DT = +(args.dt || 1 / 30);
 const SKILL = +(args.skill ?? 1);
-const MAXT = 460;
+const MAXT = args.mode === 'endless' ? 1800 : 460;
 
 export function runOne(seed, opts = {}) {
   const levels = {};
   for (const id of META_ORDER) levels[id] = opts.meta ?? METALV;
   const g = new Game({
-    heroId: opts.hero || HERO, stageId: opts.stage || STAGE, tier: opts.tier || TIER, seed,
+    heroId: opts.hero || HERO, stageId: opts.stage || STAGE, tier: opts.tier || TIER, seed, mode: args.mode, rule: args.rule, heroLevel: +(args.hlv || 1),
     bonus: bonusFromLevels(levels), weapons: WEAPON_ORDER.filter((w) => args['all-weapons'] || HERO_ORDER.indexOf(weaponOwner(w)) < +(args.owned || 1) || weaponOwner(w) === (opts.hero || HERO)), fx: false,
   });
   g.view = { w: 330, h: 714 };

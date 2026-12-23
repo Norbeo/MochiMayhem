@@ -1,10 +1,13 @@
-// Sons synthétisés avec WebAudio (aucun fichier audio) + petite musique générative.
+// Sons synthétisés avec WebAudio (aucun fichier audio). Les morceaux sont dans music.js.
+import { playStep, stepTime } from './music.js';
+
 let ctx = null;
 let master = null;
 let musicGain = null;
 let sfxGain = null;
-const state = { sound: true, music: true, track: null, timer: null, step: 0 };
+const state = { sound: true, music: true, track: null, timer: null, step: 0, next: 0, bus: null };
 const last = {};
+const VOL = 0.75; // volume de la musique
 
 function ensure() {
   if (ctx) return ctx;
@@ -18,7 +21,7 @@ function ensure() {
   sfxGain.gain.value = 0.5;
   sfxGain.connect(master);
   musicGain = ctx.createGain();
-  musicGain.gain.value = 0.18;
+  musicGain.gain.value = VOL;
   musicGain.connect(master);
   return ctx;
 }
@@ -31,7 +34,7 @@ export function unlockAudio() {
 export function setAudioPrefs(sound, music) {
   state.sound = sound;
   state.music = music;
-  if (musicGain) musicGain.gain.value = music ? 0.18 : 0;
+  if (musicGain) musicGain.gain.value = music ? VOL : 0;
   if (!music) stopMusic();
   else if (state.track && !state.timer) startMusic(state.track);
 }
@@ -110,6 +113,12 @@ const SFX = {
   },
   heal: () => [660, 880].forEach((f, i) => tone(f, 0.12, 'sine', 0.15, i * 0.08)),
   magnet: () => tone(300, 0.3, 'sine', 0.2, 0, 600),
+  creak: () => [0, 0.16, 0.32].forEach((w) => tone(240, 0.08, 'square', 0.08, w, 90)),
+  jackpot: () => [523, 659, 784, 1046, 784, 1046, 1318, 1568].forEach((f, i) => tone(f, 0.22, 'triangle', 0.2, i * 0.08)),
+  land: () => {
+    noise(0.3, 0.3, 90);
+    tone(70, 0.4, 'sine', 0.4, 0, -30);
+  },
   chest: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.16, 'triangle', 0.16, i * 0.06)),
   win: () => [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.25, 'triangle', 0.2, i * 0.11)),
   lose: () => [392, 330, 262, 196].forEach((f, i) => tone(f, 0.3, 'triangle', 0.2, i * 0.16)),
@@ -130,39 +139,41 @@ export function sfx(name) {
   SFX[name]();
 }
 
-// Musique : arpège pentatonique + basse, deux ambiances (menu / combat).
-const SCALE = [0, 2, 4, 7, 9];
-function note(base, deg) {
-  const oct = Math.floor(deg / 5);
-  return base * Math.pow(2, (SCALE[((deg % 5) + 5) % 5] + oct * 12) / 12);
-}
+// Musique : les notes sont programmées un peu à l'avance sur l'horloge audio, donc le rythme reste stable même si le jeu rame.
+const AHEAD = 0.25;
 
-function stepMusic() {
-  if (!ctx || !state.music || ctx.state !== 'running') return;
-  const battle = state.track === 'battle';
-  const s = state.step++;
-  const chord = [0, 3, 4, 2][Math.floor(s / 8) % 4];
-  const base = 261.63;
-  const pat = battle ? [0, 2, 4, 2, 5, 4, 2, 4] : [0, 4, 2, 4, 5, 4, 2, 1];
-  const f = note(base, pat[s % 8] + chord);
-  tone(f, battle ? 0.14 : 0.3, 'triangle', 0.5, 0, 0, musicGain);
-  if (s % 4 === 0) tone(note(base / 2, chord), battle ? 0.28 : 0.5, 'sine', 0.55, 0, 0, musicGain);
-  if (battle && s % 2 === 1) tone(note(base * 2, pat[(s + 3) % 8] + chord), 0.07, 'square', 0.12, 0, 0, musicGain);
+function schedule() {
+  if (!ctx || ctx.state !== 'running') return;
+  if (state.next < ctx.currentTime) state.next = ctx.currentTime + 0.05; // retour d'arrière-plan
+  while (state.next < ctx.currentTime + AHEAD) {
+    playStep(ctx, state.bus, state.track, state.step++, state.next);
+    state.next += stepTime(state.track);
+  }
 }
 
 export function startMusic(track) {
-  state.track = track;
+  if (state.track === track && state.timer) return;
   stopTimer();
-  if (!state.music) return;
-  if (!ensure()) return;
+  state.track = track;
+  if (!state.music || !ensure()) return;
   state.step = 0;
-  const ms = track === 'battle' ? 150 : 260;
-  state.timer = setInterval(stepMusic, ms);
+  state.next = 0;
+  state.bus = ctx.createGain();
+  state.bus.connect(musicGain);
+  state.timer = setInterval(schedule, 60);
+  schedule();
 }
 
 function stopTimer() {
   if (state.timer) clearInterval(state.timer);
   state.timer = null;
+  if (state.bus) {
+    // fondu rapide de l'ancien morceau
+    const b = state.bus;
+    b.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
+    setTimeout(() => b.disconnect(), 700);
+    state.bus = null;
+  }
 }
 
 export function stopMusic() {

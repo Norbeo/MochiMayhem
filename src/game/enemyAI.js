@@ -124,6 +124,9 @@ export function updateEnemy(g, e, dt) {
   if (d < e.r + p.r * 0.8) g.damagePlayer(e.dmg);
 }
 
+// durée d'affichage de la pose d'attaque, par capacité
+const POSE = { spiral: 3, dash: 1.6, slam: 1.3, lemonRain: 1.4, roots: 1.2, gapRing: 1, tripleDash: 4, leap: 1.6, encircle: 1, breath: 2.2, lava: 1.2 };
+
 export function updateBoss(g, e, dt) {
   const p = g.p;
   const def = e.bossDef;
@@ -133,7 +136,7 @@ export function updateBoss(g, e, dt) {
   const dy = p.y - e.y;
   const d = Math.hypot(dx, dy) || 1;
   // distancé par le joueur : le boss revient au bord de l'écran au lieu de rester perdu derrière
-  if (d > g.spawnR * 1.5 && e.dashSt === 0 && e.stun <= 0) {
+  if (d > g.spawnR * 1.5 && e.dashSt === 0 && e.stun <= 0 && !(e.air > 0)) {
     const pos = g.spawnPos(g.spawnR * 0.85);
     e.x = pos.x;
     e.y = pos.y;
@@ -164,12 +167,42 @@ export function updateBoss(g, e, dt) {
     moveX = e.dirx * e.speed * 7;
     moveY = e.diry * e.speed * 7;
     e.dashT -= dt;
-    if (e.dashT <= 0) e.dashSt = 0;
+    if (e.dashT <= 0) {
+      e.dashSt = 0;
+      if (e.combo > 0) {
+        e.combo--;
+        startDash(g, e, nx, ny, 0.42);
+      }
+    }
+  }
+  if (e.air > 0) {
+    // saut : la gelée suit le joueur en l'air puis retombe sur la zone annoncée
+    e.air -= dt;
+    moveX = (e.tx - e.x) * 3;
+    moveY = (e.ty - e.y) * 3;
+    if (e.air <= 0) {
+      e.x = e.tx;
+      e.y = e.ty;
+      g.shake = 9;
+      for (let k = 0; k < 3; k++) g.spawnEnemy('jellyMini', e.x + Math.cos(k * 2.1) * 50, e.y + Math.sin(k * 2.1) * 50, { force: true });
+    }
+  }
+  if (e.breath > 0) {
+    // souffle : cône de feu qui balaie devant le dragon
+    e.breath -= dt;
+    moveX = moveY = 0;
+    e.spCd = (e.spCd || 0) - dt;
+    if (e.spCd <= 0) {
+      e.spCd = 0.07;
+      const a = e.ang + Math.sin(e.breath * 3.4) * 0.6;
+      g.fireEnemyShot(e.x + Math.cos(a) * e.r, e.y + Math.sin(a) * e.r, a + (g.rng() - 0.5) * 0.25, 165, e.dmg * 0.4, 6, 2.2);
+    }
   }
   e.x += moveX * dt;
   e.y += moveY * dt;
 
   for (let i = 0; i < def.patterns.length; i++) {
+    if (e.air > 0 || e.breath > 0) break; // une attaque longue à la fois
     const name = def.patterns[i];
     if (name === 'spiral') {
       if (e.spiral > 0) {
@@ -185,15 +218,11 @@ export function updateBoss(g, e, dt) {
     }
     e.pt[i] -= dt;
     if (e.pt[i] > 0) continue;
-    e.pose = name === 'spiral' ? 3 : name === 'dash' ? 1.6 : name === 'slam' ? 1.3 : 0.7;
+    e.pose = POSE[name] || 0.7;
     switch (name) {
       case 'dash':
         if (e.dashSt === 0 && d < 520) {
-          e.dashSt = 1;
-          e.dashT = 0.85;
-          e.dirx = nx;
-          e.diry = ny;
-          g.emit('tele', { kind: 'line', x: e.x, y: e.y, ang: Math.atan2(ny, nx), len: e.speed * 7 * 0.7 + 30, t: 0.85, w: e.r * 2 });
+          startDash(g, e, nx, ny, 0.85);
           e.pt[i] = 4.4;
         } else e.pt[i] = 0.5;
         break;
@@ -232,9 +261,84 @@ export function updateBoss(g, e, dt) {
         e.pt[i] = 5;
         break;
       }
+      // ------------------------------------------------ attaques signature, une par boss
+      case 'lemonRain': // Lemon King : pluie de citrons qui suit le joueur
+        for (let k = 0; k < 6; k++) {
+          g.later(k * 0.28, () => {
+            if (!e.dead && g.state !== 'dead') g.strike(p.x + p.moving * p.faceX * 34 + g.rand(-26, 26), p.y + p.moving * p.faceY * 34 + g.rand(-26, 26), 36, 0.8, e.dmg * 0.8);
+          });
+        }
+        e.pt[i] = 6;
+        break;
+      case 'roots': { // Broccoli Titan : trois lignes de racines qui jaillissent vers le joueur
+        const a = Math.atan2(ny, nx);
+        e.stun = 1;
+        for (const off of [-0.42, 0, 0.42]) {
+          for (let k = 0; k < 7; k++) g.strike(e.x + Math.cos(a + off) * (60 + k * 46), e.y + Math.sin(a + off) * (60 + k * 46), 25, 0.75 + k * 0.09, e.dmg * 0.8);
+        }
+        e.pt[i] = 5.5;
+        break;
+      }
+      case 'gapRing': { // Queen Cupcake : mur de glaçage avec une seule ouverture
+        const gap = Math.atan2(ny, nx) + (g.rng() < 0.5 ? 1 : -1) * g.rand(0.35, 0.8);
+        for (let k = 0; k < 40; k++) {
+          const a = (k / 40) * 6.283;
+          if (Math.cos(a - gap) < 0.93) g.fireEnemyShot(e.x, e.y, a, 88, e.dmg * 0.5, 6, 5);
+        }
+        e.pt[i] = 5;
+        break;
+      }
+      case 'tripleDash': // Pickle Baron : trois charges enchaînées
+        if (e.dashSt === 0 && d < 520) {
+          e.combo = 2;
+          startDash(g, e, nx, ny, 0.8);
+          e.pt[i] = 7;
+        } else e.pt[i] = 0.5;
+        break;
+      case 'leap': // Jelly King : bond géant sur le joueur
+        e.air = 1.15;
+        e.airMax = 1.15;
+        e.tx = p.x;
+        e.ty = p.y;
+        g.strike(p.x, p.y, 78, 1.15, e.dmg);
+        e.pt[i] = 5;
+        break;
+      case 'encircle': { // Gumdrop Giant : cercle de gommes qui se referme
+        const n = 18;
+        const a0 = g.rng() * 6.28;
+        for (let k = 0; k < n; k++) {
+          if (k % 9 === 0) continue; // deux passages
+          const a = a0 + (k / n) * 6.283;
+          g.spawnEnemy('gumdrop', p.x + Math.cos(a) * 165, p.y + Math.sin(a) * 165, { force: true });
+        }
+        e.pt[i] = 9;
+        break;
+      }
+      case 'breath': // Chili Dragon : souffle de feu
+        e.breath = 1.9;
+        e.ang = Math.atan2(ny, nx);
+        e.pt[i] = 6;
+        break;
+      case 'lava': // Caramel Golem : flaques de caramel brûlant
+        for (let k = 0; k < 5; k++) {
+          const x = p.x + (k ? g.rand(-150, 150) : 0);
+          const y = p.y + (k ? g.rand(-190, 190) : 0);
+          g.strike(x, y, 40, 1 + k * 0.1, e.dmg * 0.7);
+          g.later(1 + k * 0.1, () => g.zones.push({ x, y, r: 38, t: 6, d: 6, dmg: e.dmg * 0.35 }));
+        }
+        e.pt[i] = 6;
+        break;
       default:
         e.pt[i] = 5;
     }
   }
-  if (d < e.r + p.r * 0.8) g.damagePlayer(e.dmg);
+  if (!(e.air > 0) && d < e.r + p.r * 0.8) g.damagePlayer(e.dmg);
+}
+
+function startDash(g, e, nx, ny, delay) {
+  e.dashSt = 1;
+  e.dashT = delay;
+  e.dirx = nx;
+  e.diry = ny;
+  g.emit('tele', { kind: 'line', x: e.x, y: e.y, ang: Math.atan2(ny, nx), len: e.speed * 7 * 0.7 + 30, t: delay, w: e.r * 2 });
 }

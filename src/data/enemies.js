@@ -19,14 +19,14 @@ export const ENEMIES = {
   emberBat: { id: 'emberBat', name: 'Ember Bat', hp: 13, speed: 92, dmg: 8, r: 9, xp: 2, beh: 'fly', gait: 'fly', tint: '#ff6a2a' },
 };
 
-// Boss : deux images chacun (normale et attaque). `patterns` = capacités.
+// Boss : deux images chacun (normale et attaque). `patterns` = capacités ; la première est son attaque signature.
 export const BOSSES = {
-  lemonKing: { id: 'lemonKing', name: 'Lemon King', r: 34, speed: 34, dmg: 16, patterns: ['dash', 'ring'], tint: '#ffe14d' },
-  broccoliTitan: { id: 'broccoliTitan', name: 'Broccoli Titan', r: 40, speed: 28, dmg: 20, patterns: ['slam', 'summon'], tint: '#55b850' },
-  queenCupcake: { id: 'queenCupcake', name: 'Queen Cupcake', r: 38, speed: 26, dmg: 18, patterns: ['spiral', 'ring'], tint: '#e08cff' },
-  pickleBaron: { id: 'pickleBaron', name: 'Pickle Baron', r: 38, speed: 30, dmg: 20, patterns: ['dash', 'summon'], tint: '#7cc04a' },
-  jellyKing: { id: 'jellyKing', name: 'Jelly King', r: 42, speed: 28, dmg: 18, patterns: ['summon', 'slam'], tint: '#5ab9ff' },
-  gumdropGiant: { id: 'gumdropGiant', name: 'Gumdrop Giant', r: 46, speed: 26, dmg: 24, patterns: ['ring', 'slam'], tint: '#ff4a5a' },
-  chiliDragon: { id: 'chiliDragon', name: 'Chili Dragon', r: 42, speed: 32, dmg: 22, patterns: ['dash', 'spiral'], tint: '#ff4a3a' },
-  caramelGolem: { id: 'caramelGolem', name: 'Caramel Golem', r: 48, speed: 25, dmg: 26, patterns: ['slam', 'ring', 'summon'], tint: '#ffa53a' },
+  lemonKing: { id: 'lemonKing', name: 'Lemon King', r: 34, speed: 34, dmg: 16, patterns: ['lemonRain', 'dash'], tint: '#ffe14d' },
+  broccoliTitan: { id: 'broccoliTitan', name: 'Broccoli Titan', r: 40, speed: 28, dmg: 20, patterns: ['roots', 'summon'], tint: '#55b850' },
+  queenCupcake: { id: 'queenCupcake', name: 'Queen Cupcake', r: 38, speed: 26, dmg: 18, patterns: ['gapRing', 'spiral'], tint: '#e08cff' },
+  pickleBaron: { id: 'pickleBaron', name: 'Pickle Baron', r: 38, speed: 30, dmg: 20, patterns: ['tripleDash', 'summon'], tint: '#7cc04a' },
+  jellyKing: { id: 'jellyKing', name: 'Jelly King', r: 42, speed: 28, dmg: 18, patterns: ['leap', 'ring'], tint: '#5ab9ff' },
+  gumdropGiant: { id: 'gumdropGiant', name: 'Gumdrop Giant', r: 46, speed: 26, dmg: 24, patterns: ['encircle', 'slam'], tint: '#ff4a5a' },
+  chiliDragon: { id: 'chiliDragon', name: 'Chili Dragon', r: 42, speed: 32, dmg: 22, patterns: ['breath', 'dash'], tint: '#ff4a3a' },
+  caramelGolem: { id: 'caramelGolem', name: 'Caramel Golem', r: 48, speed: 25, dmg: 26, patterns: ['lava', 'slam', 'ring'], tint: '#ffa53a' },
 };

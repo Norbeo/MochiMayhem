@@ -7,6 +7,7 @@ import { ENEMIES, BOSSES } from '../data/enemies.js';
 const HERO_SIZE = 58; // hauteur du héros en unités de jeu
 const LEG_H = { boba: 0.2, cocoa: 0.24, macaron: 0.2, dango: 0.2, sundae: 0.16 }; // hauteur des jambes, part du sprite
 const GROUND = 300; // taille d'un carreau de sol, en unités de jeu
+const DROP = 0.45; // durée de chute d'un boss qui entre en scène
 const CELL = 120; // un décor au plus par case
 const tintOf = (id) => (ENEMIES[id] || BOSSES[id]).tint;
 const FONT = '"Baloo 2", system-ui, -apple-system, sans-serif';
@@ -106,7 +107,7 @@ export class Renderer {
             this.fx.push({ k: 'puff', x: ev.x, y: ev.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, d: 0.35 + Math.random() * 0.2, r: (ev.boss ? 7 : 3.5) * (0.6 + Math.random() * 0.7), col });
           }
           // l'ennemi s'écrase au sol avant de disparaître
-          if (ev.boss || this.countFx('squash') < 40) this.fx.push({ k: 'squash', x: ev.x, y: ev.y, t: 0, d: ev.boss ? 0.6 : 0.22, r: ev.r, face: ev.face < 0 ? -1 : 1, sp: ev.boss ? this.S.boss[ev.id].atk : this.S.enemy[ev.id], s: ev.elite ? 1.45 : 1 });
+          if (ev.boss || this.countFx('squash') < 40) this.fx.push({ k: 'squash', x: ev.x, y: ev.y, t: 0, d: ev.boss ? 0.6 : 0.22, r: ev.r, face: ev.face < 0 ? -1 : 1, sp: ev.boss ? this.S.boss[ev.id].atk : this.S.enemy[ev.id], s: ev.sc || 1 });
           break;
         }
         case 'boom':
@@ -171,8 +172,18 @@ export class Renderer {
     const T = this.time;
     // caméra
     const k = Math.min(1, 12 * dt);
-    this.cam.x += (p.x - this.cam.x) * k;
-    this.cam.y += (p.y - this.cam.y) * k;
+    // entrée en scène d'un boss : la caméra va le montrer, puis revient sur le héros
+    const it = g.intro;
+    const look = it ? Math.sin(Math.min(1, it.t / (it.d * 0.75)) * Math.PI * 0.5) * (it.t > it.d * 0.75 ? 1 - (it.t - it.d * 0.75) / (it.d * 0.25) : 1) : 0;
+    this.cam.x += (p.x + (it ? (it.e.x - p.x) * look : 0) - this.cam.x) * k;
+    this.cam.y += (p.y + (it ? (it.e.y - p.y) * look : 0) - this.cam.y) * k;
+    if (it && !it.landed && it.t > DROP) {
+      it.landed = true;
+      g.shake = 14;
+      this.fx.push({ k: 'ring', x: it.e.x, y: it.e.y + it.e.r * 0.8, t: 0, d: 0.5, r: 130, col: it.e.def.tint });
+      for (let q = 0; q < 18; q++) this.fx.push({ k: 'puff', x: it.e.x, y: it.e.y + it.e.r * 0.8, vx: Math.cos(q * 0.35) * 170, vy: Math.sin(q * 0.35) * 70, t: 0, d: 0.6, r: 8, col: '#fff4e6' });
+      if (this.onEvent) this.onEvent({ type: 'land' });
+    } else if (it && it.landed && g.shake > 0) g.shake = Math.max(0, g.shake - dt * 30);
     const sh = g.shake;
     const cx = this.cam.x + (sh ? (Math.random() - 0.5) * sh : 0);
     const cy = this.cam.y + (sh ? (Math.random() - 0.5) * sh : 0);
@@ -206,6 +217,15 @@ export class Renderer {
       ctx.drawImage(sp.c, it.x - (sp.w * z) / 2, it.y - (sp.h * z) / 2 + Math.sin(T * 4 + it.ph) * 2, sp.w * z, sp.h * z);
     }
 
+    // flaques brûlantes (Caramel Golem) : elles rétrécissent avant de disparaître
+    for (const z of g.zones) {
+      const sp = S.deco.volcano[2];
+      const w = z.r * 2.3 * Math.min(1, z.t * 2, (z.d - z.t) * 5);
+      const h = (w * sp.h) / sp.w;
+      ctx.drawImage(sp.c, z.x - w / 2, z.y - h / 2, w, h);
+      if (Math.random() < 0.06) this.fx.push({ k: 'puff', x: z.x + (Math.random() - 0.5) * z.r, y: z.y, vx: 0, vy: -26, t: 0, d: 0.6, r: 4, col: '#ffb35a' });
+    }
+
     // télégraphes de boss (sous les ennemis)
     for (const f of this.fx) if (f.k === 'tele') this.drawTele(f);
 
@@ -223,7 +243,7 @@ export class Renderer {
       const e = list[i];
       if (e.sp) this.drawDeco(e, p);
       else if (e === p) this.drawPlayer(g, T);
-      else this.drawEnemy(e, T);
+      else this.drawEnemy(e, T, g.intro && g.intro.e === e ? g.intro.t : -1);
     }
 
     // armes : perles d'orbite, projectiles (images avec traînée, orientées dans le sens du mouvement)
@@ -338,11 +358,11 @@ export class Renderer {
   }
 
   /** Ennemi animé à partir d'une seule image : marche, saut de gelée, roulade ou vol, plus recul à l'impact. */
-  drawEnemy(e, T) {
+  drawEnemy(e, T, intro = -1) {
     const ctx = this.ctx;
-    const attacking = e.boss && e.pose > 0;
+    const attacking = e.boss && (e.pose > 0 || intro > 0.95);
     const sp = e.boss ? (attacking ? this.S.boss[e.id].atk : this.S.boss[e.id].idle) : this.S.enemy[e.id];
-    const s = e.elite ? 1.45 : 1;
+    const s = e.sc;
     const w = sp.w * s;
     const h = sp.h * s;
     const ph = T * (e.boss ? 5 : 8) + e.ph;
@@ -380,6 +400,18 @@ export class Renderer {
     }
     if (e.dashSt === 1 || (e.st === 1 && e.def.beh === 'charge')) sx *= 1 + (Math.random() - 0.5) * 0.12; // prend son élan
     if (e.dashSt === 2 || (charging && e.def.gait !== 'roll')) rot += 0.22;
+    if (e.air > 0) lift += Math.sin((e.air / e.airMax) * Math.PI) * 190; // bond du Jelly King
+    if (intro >= 0) {
+      if (intro < DROP) lift += (1 - (intro / DROP) ** 2) * 420; // tombe du ciel
+      else {
+        const q = Math.max(0, 1 - (intro - DROP) / 0.45); // s'écrase, puis se redresse et rugit
+        sy *= 1 - 0.38 * q * Math.cos((intro - DROP) * 22);
+        sx *= 1 + 0.3 * q;
+        const roar = intro > 0.95 ? 1 + Math.sin(intro * 30) * 0.03 + 0.12 : 1;
+        sx *= roar;
+        sy *= roar;
+      }
+    }
     const foot = e.r * 0.95;
     this.shadow(e.x, e.y + foot, w * 0.36, 0.22);
     ctx.save();

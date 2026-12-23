@@ -6,6 +6,7 @@ import { PASSIVES, PASSIVE_ORDER, MAX_PASSIVE_LEVEL, MAX_PASSIVE_SLOTS } from '.
 import { HEROES, HERO_BASE } from '../data/heroes.js';
 import { ENEMIES, BOSSES } from '../data/enemies.js';
 import { STAGES, TIERS } from '../data/stages.js';
+import { RULES } from '../data/daily.js';
 import { updateWeapon, makeWeapon, refreshWeaponStats } from './arsenal.js';
 import { updateEnemy, updateBoss } from './enemyAI.js';
 
@@ -17,6 +18,9 @@ export class Game {
    * @param {string} o.heroId
    * @param {string} o.stageId
    * @param {number} [o.tier]  difficulté du monde, 1 à 3
+   * @param {'normal'|'endless'|'daily'} [o.mode]
+   * @param {string} [o.rule]  règle du défi du jour (voir data/daily.js)
+   * @param {number} [o.heroLevel]  1 à 10
    * @param {object} [o.bonus]  bonus méta {hp,dmg,speed,cd,magnet,xp,coins,crit}
    * @param {string[]} [o.weapons] armes débloquées
    * @param {number} [o.seed]
@@ -30,9 +34,16 @@ export class Game {
     this.stage = STAGES[this.stageId];
     this.tier = o.tier || 1;
     this.diff = TIERS[this.tier - 1];
-    this.bonus = Object.assign({ hp: 0, dmg: 0, speed: 0, cd: 0, magnet: 0, xp: 0, coins: 0, crit: 0 }, o.bonus || {});
+    this.mode = o.mode || 'normal';
+    this.ruleId = o.rule || null;
+    this.rule = RULES[o.rule] || {};
+    this.heroLevel = o.heroLevel || 1;
+    this.bosses = this.rule.bosses || this.stage.bosses;
+    this.waveEvents = this.rule.bosses ? [] : this.stage.events;
+    this.bonus = Object.assign({ hp: 0, dmg: 0, speed: 0, cd: 0, magnet: 0, xp: 0, coins: 0, crit: 0, area: 0, regen: 0 }, o.bonus || {});
     this.unlocked = o.weapons || WEAPON_ORDER;
     if (!this.unlocked.includes(this.hero.start)) this.unlocked = this.unlocked.concat(this.hero.start);
+    if (this.rule.solo) this.unlocked = [this.hero.start];
     this.vip = !!o.vip;
     this.fxOn = !!o.fx;
     this.rng = mulberry32(o.seed ?? 12345);
@@ -48,6 +59,11 @@ export class Game {
     this.gems = [];
     this.pickups = [];
     this.timers = [];
+    this.strikes = []; // zones annoncées au sol, qui frappent à la fin du compte à rebours
+    this.zones = []; // flaques brûlantes
+    this.intro = null; // entrée en scène d'un boss (le combat est figé)
+    this.loop = 0; // mode sans fin : numéro de vague après le dernier boss
+    this.lucky = false;
     this.events = [];
     this.uid = 1;
     this.kills = 0;
@@ -56,7 +72,7 @@ export class Game {
     this.bossKills = 0;
     this.rerollsUsed = 0;
     this.revivesUsed = 0;
-    this.pendingLevels = 0;
+    this.pendingLevels = this.rule.levels || 0;
     this.pendingChests = 0;
     this.choices = [];
     this.boss = null;
@@ -98,10 +114,16 @@ export class Game {
     // montée douce au début, raide à la fin : la pression culmine au dernier boss, pas au milieu de la partie
     const k = this.t / 285;
     const tier = 1 + (this.diff.hp - 1) * Math.min(1, 0.35 + k);
-    return tier * (1 + ((this.stage.hpK * this.t) / 100) * (0.5 + 0.6 * k));
+    return (this.rule.hp || 1) * this.endless() * tier * (1 + ((this.stage.hpK * this.t) / 100) * (0.5 + 0.6 * k));
+  }
+  /** Mode sans fin : après 5 minutes, les ennemis se renforcent de plus en plus vite. */
+  endless() {
+    if (this.mode !== 'endless' || this.t < 300) return 1;
+    const m = (this.t - 300) / 60;
+    return 1 + 0.45 * m + 0.22 * m * m;
   }
   dmgScale() {
-    return this.diff.dmg * (1 + (this.stage.dmgK * Math.min(this.t, 330)) / 300);
+    return Math.sqrt(this.endless()) * this.diff.dmg * (1 + (this.stage.dmgK * Math.min(this.t, 330)) / 300);
   }
   speedScale() {
     return 1 + (this.stage.speedK * Math.min(this.t, 330)) / 300;
@@ -124,7 +146,10 @@ export class Game {
   recompute(initial) {
     const p = this.p;
     const b = this.bonus;
-    const tr = this.hero.trait;
+    const mastery = this.heroLevel >= 10 ? 2 : 1;
+    const lv = (this.heroLevel - 1) * 0.02;
+    const tr = {};
+    for (const k in this.hero.trait) tr[k] = this.hero.trait[k] * mastery;
     const pas = { hp: 0, speed: 0, magnet: 0, dmg: 0, cd: 0, area: 0, regen: 0, xp: 0, crit: 0 };
     for (const id in p.passives) {
       const d = PASSIVES[id];
@@ -132,13 +157,13 @@ export class Game {
     }
     const oldMax = p.maxHp;
     const s = this.stats;
-    s.maxHp = HERO_BASE.hp * (1 + b.hp + (tr.hp || 0) + pas.hp);
+    s.maxHp = HERO_BASE.hp * (1 + b.hp + lv + (tr.hp || 0) + pas.hp) * (this.rule.life || 1);
     s.speed = HERO_BASE.speed * (1 + b.speed + (tr.speed || 0) + pas.speed);
     s.magnet = HERO_BASE.magnet * (1 + b.magnet + (tr.magnet || 0) + pas.magnet);
-    s.dmg = 1 + b.dmg + (tr.dmg || 0) + pas.dmg;
+    s.dmg = (1 + b.dmg + lv + (tr.dmg || 0) + pas.dmg) * (this.rule.dmg || 1);
     s.cd = Math.max(0.45, 1 - b.cd - (tr.cd || 0) - pas.cd);
-    s.area = 1 + (tr.area || 0) + pas.area;
-    s.regen = HERO_BASE.regen + (tr.regen || 0) + pas.regen;
+    s.area = 1 + b.area + (tr.area || 0) + pas.area;
+    s.regen = HERO_BASE.regen + b.regen + (tr.regen || 0) + pas.regen;
     s.xp = 1 + b.xp + (tr.xp || 0) + pas.xp;
     s.crit = HERO_BASE.crit + b.crit + (tr.crit || 0) + pas.crit;
     p.maxHp = s.maxHp;
@@ -155,8 +180,20 @@ export class Game {
 
   // ---------------------------------------------------------------- boucle
   update(dt) {
-    if (this.state !== 'run') return;
     if (dt > 0.034) dt = 0.034;
+    if (this.intro) {
+      this.intro.t += dt;
+      if (this.intro.t < this.intro.d) return;
+      this.intro = null;
+      this.p.inv = Math.max(this.p.inv, 0.8);
+    }
+    const k = this.rule.time;
+    if (!k) this.step(dt);
+    else for (let i = 0; i < 2; i++) this.step((dt * k) / 2);
+  }
+
+  step(dt) {
+    if (this.state !== 'run') return;
     this.t += dt;
     const p = this.p;
 
@@ -203,6 +240,7 @@ export class Game {
     for (let i = 0; i < p.weapons.length; i++) updateWeapon(this, p.weapons[i], dt);
     this.updateShots(dt);
     this.updateEnemyShots(dt);
+    this.updateHazards(dt);
     this.updatePickups(dt);
 
     // nettoyage
@@ -230,8 +268,8 @@ export class Game {
   updateSpawns(dt) {
     const st = this.stage;
     // évènements chronométrés
-    while (this.eventIdx < st.events.length && this.t >= st.events[this.eventIdx].t) {
-      const ev = st.events[this.eventIdx++];
+    while (this.eventIdx < this.waveEvents.length && this.t >= this.waveEvents[this.eventIdx].t) {
+      const ev = this.waveEvents[this.eventIdx++];
       if (ev.type === 'swarm') this.spawnSwarm(ev.enemy, ev.count);
       else if (ev.type === 'elite') {
         const pos = this.spawnPos(this.spawnR);
@@ -239,11 +277,13 @@ export class Game {
         this.emit('warn', { key: 'warn.elite' });
       }
     }
-    while (this.bossIdx < st.bosses.length && this.t >= st.bosses[this.bossIdx].t) {
-      this.spawnBoss(st.bosses[this.bossIdx++]);
+    while (this.bossIdx < this.bosses.length && this.t >= this.bosses[this.bossIdx].t) {
+      this.spawnBoss(this.bosses[this.bossIdx++]);
     }
+    if (this.mode === 'endless' && this.t >= 330 + this.loop * 35) this.endlessWave();
 
-    let target = Math.min(st.cap, st.dens0 + st.densK * this.t);
+    const cap = st.cap * Math.min(1.1, this.rule.dens || 1);
+    let target = Math.min(cap, (st.dens0 + st.densK * this.t) * (this.rule.dens || 1));
     if (this.boss) target *= 0.55;
     const alive = this.enemies.length;
     if (alive < target) {
@@ -271,6 +311,24 @@ export class Game {
     }
   }
 
+  /** Mode sans fin : nuée, élites puis boss au hasard, en boucle, toutes les 35 s. */
+  endlessWave() {
+    const n = this.loop++;
+    const ids = Object.keys(this.currentPool());
+    const id = ids[(this.rng() * ids.length) | 0];
+    if (n % 3 === 0) this.spawnSwarm(id, 26 + Math.min(24, n * 2));
+    else if (n % 3 === 1) {
+      this.emit('warn', { key: 'warn.elite' });
+      for (let i = 0; i < 1 + Math.min(4, n / 4); i++) {
+        const pos = this.spawnPos(this.spawnR);
+        this.spawnEnemy(id, pos.x, pos.y, { elite: true, force: true });
+      }
+    } else {
+      const all = Object.keys(BOSSES);
+      this.spawnBoss({ t: 285, id: all[(this.rng() * all.length) | 0], hp: this.stage.bosses[2].hp * 0.8 * this.endless() });
+    }
+  }
+
   spawnSwarm(id, count) {
     this.emit('warn', { key: 'warn.swarm' });
     for (let i = 0; i < count; i++) {
@@ -285,10 +343,11 @@ export class Game {
     const def = ENEMIES[id];
     const hpM = this.hpMult();
     const k = opt.elite ? 7 : 1;
+    const sc = (opt.elite ? 1.45 : 1) * (this.rule.size || 1);
     const e = {
       uid: this.uid++, id, def, boss: false, elite: !!opt.elite,
       x, y, kx: 0, ky: 0,
-      r: def.r * (opt.elite ? 1.45 : 1),
+      r: def.r * sc, sc,
       hp: def.hp * hpM * k, maxHp: def.hp * hpM * k,
       speed: def.speed * (0.9 + this.rng() * 0.2) * this.speedScale() * (opt.elite ? 0.9 : 1),
       dmg: def.dmg * this.dmgScale() * (opt.elite ? 1.4 : 1),
@@ -306,7 +365,7 @@ export class Game {
     const expected = 5 + b.t / 16;
     const hp = b.hp * this.diff.hp * Math.min(2.2, Math.max(0.65, this.p.level / expected));
     const e = {
-      uid: this.uid++, id: b.id, def, bossDef: def, boss: true, final: !!b.final,
+      uid: this.uid++, id: b.id, def, bossDef: def, boss: true, final: !!b.final && this.mode !== 'endless', sc: 1, air: 0,
       x: pos.x, y: pos.y, kx: 0, ky: 0, r: def.r, hp, maxHp: hp,
       speed: def.speed * this.speedScale(), dmg: def.dmg * this.dmgScale(),
       dead: false, born: this.t, flash: 0, ph: 0, st: 0, tm: 3, dirx: 0, diry: 0, wcd: [0, 0, 0, 0, 0, 0, 0, 0],
@@ -314,7 +373,8 @@ export class Game {
     };
     this.enemies.push(e);
     this.boss = e;
-    this.emit('boss', { id: b.id, name: def.name, final: !!b.final });
+    this.emit('boss', { id: b.id, name: def.name, final: e.final });
+    if (this.fxOn) this.intro = { t: 0, d: 1.9, e };
     this.shake = 6;
   }
 
@@ -347,7 +407,7 @@ export class Game {
     if (e.dead) return;
     e.dead = true;
     this.kills++;
-    this.emit('kill', { x: e.x, y: e.y, r: e.r, id: e.id, boss: e.boss, elite: e.elite, face: e.fx });
+    this.emit('kill', { x: e.x, y: e.y, r: e.r, id: e.id, boss: e.boss, sc: e.sc, face: e.fx });
     if (this.kills === 100 || this.kills === 250 || this.kills % 500 === 0) {
       const c = this.kills < 500 ? 10 : 20;
       this.coins += c;
@@ -357,10 +417,14 @@ export class Game {
       this.bossKills++;
       if (this.boss === e) this.boss = this.enemies.find((o) => o.boss && !o.dead) || null;
       this.dropGem(e.x, e.y, 20 * this.stage.xpMult);
-      this.dropPickup('chest', e.x, e.y, 1);
+      this.dropPickup('chest', e.x, e.y, 2);
       this.dropPickup('heart', e.x + 24, e.y, 1);
       for (let i = 0; i < 8; i++) this.dropPickup('coin', e.x + this.rand(-40, 40), e.y + this.rand(-40, 40), 3);
       this.shake = 10;
+      if (!this.boss) {
+        this.strikes.length = 0;
+        this.emit('bossEnd');
+      }
       if (e.final) this.win();
       return;
     }
@@ -407,6 +471,8 @@ export class Game {
     this.state = 'run';
     this.revivesUsed++;
     this.eshots.length = 0;
+    this.strikes.length = 0;
+    this.zones.length = 0;
     for (const e of this.enemies) {
       if (e.dead || e.boss) continue;
       const dx = e.x - p.x;
@@ -426,13 +492,14 @@ export class Game {
     this.state = 'won';
     for (const e of this.enemies) if (!e.dead) {
       e.dead = true;
-      this.emit('kill', { x: e.x, y: e.y, r: e.r, id: e.id, boss: e.boss, face: e.fx });
+      this.emit('kill', { x: e.x, y: e.y, r: e.r, id: e.id, boss: e.boss, sc: e.sc, face: e.fx });
     }
     this.emit('win');
   }
 
   // ---------------------------------------------------------------- drops
   dropGem(x, y, value) {
+    value *= this.rule.xp || 1;
     value = Math.max(1, Math.round(value));
     if (this.gems.length > 320) {
       const g = this.gems[(this.rng() * this.gems.length) | 0];
@@ -591,6 +658,30 @@ export class Game {
     this.eshots.push({ x, y, vx: Math.cos(ang) * speed, vy: Math.sin(ang) * speed, dmg, r, life, dead: false });
   }
 
+  /** Annonce une frappe au sol : cercle rouge pendant `delay`, puis explosion. */
+  strike(x, y, r, delay, dmg) {
+    this.strikes.push({ x, y, r, t: delay, dmg });
+    this.emit('tele', { kind: 'circle', x, y, r, t: delay });
+  }
+
+  updateHazards(dt) {
+    const p = this.p;
+    for (let i = this.strikes.length - 1; i >= 0; i--) {
+      const s = this.strikes[i];
+      s.t -= dt;
+      if (s.t > 0) continue;
+      this.strikes.splice(i, 1);
+      this.emit('boom', { x: s.x, y: s.y, r: s.r });
+      if (Math.hypot(p.x - s.x, p.y - s.y) < s.r + p.r * 0.6) this.damagePlayer(s.dmg);
+    }
+    for (let i = this.zones.length - 1; i >= 0; i--) {
+      const z = this.zones[i];
+      z.t -= dt;
+      if (z.t <= 0) this.zones.splice(i, 1);
+      else if (Math.hypot(p.x - z.x, p.y - z.y) < z.r) this.damagePlayer(z.dmg);
+    }
+  }
+
   // ---------------------------------------------------------------- gemmes et objets
   updatePickups(dt) {
     const p = this.p;
@@ -638,7 +729,7 @@ export class Game {
   collectPickup(k) {
     const p = this.p;
     if (k.kind === 'coin') {
-      this.coins += k.v;
+      this.coins += k.v * (this.rule.coins || 1);
       this.emit('coin', { x: k.x, y: k.y, v: k.v });
     } else if (k.kind === 'heart') {
       p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.25);
@@ -648,6 +739,7 @@ export class Game {
       this.emit('magnet', { x: p.x, y: p.y });
     } else if (k.kind === 'chest') {
       this.pendingChests++;
+      if (this.rng() < (k.v > 1 ? 0.5 : 0.22)) this.luckyChests = (this.luckyChests || 0) + 1; // coffre chanceux : les 3 améliorations d'un coup
       this.emit('chest', { x: p.x, y: p.y });
     }
   }
@@ -670,6 +762,8 @@ export class Game {
       else {
         this.pendingChests--;
         this.chestPick = true;
+        this.lucky = this.luckyChests > 0;
+        if (this.lucky) this.luckyChests--;
       }
       this.choices = this.rollChoices(3);
       if (this.choices.every((c) => c.kind === 'heal' || c.kind === 'coins')) {
@@ -678,7 +772,7 @@ export class Game {
         p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.15);
         this.coins += 5;
         this.choices = [];
-        this.chestPick = false;
+        this.chestPick = this.lucky = false;
         this.emit('heal', { x: p.x, y: p.y });
         return;
       }
@@ -738,11 +832,26 @@ export class Game {
     this.choices = this.rollChoices(3);
   }
 
+  /** i : numéro du choix ; ignoré pour un coffre chanceux, qui donne tout. */
   choose(i) {
     if (this.state !== 'levelup') return;
-    const c = this.choices[i];
-    if (!c) return;
+    const list = this.lucky ? this.choices : [this.choices[i]];
+    if (!list[0]) return;
+    for (const c of list) this.applyChoice(c);
+    this.chestPick = this.lucky = false;
+    this.choices = [];
+    this.state = 'run';
+    this.p.inv = Math.max(this.p.inv, 0.6);
+    this.emit('picked');
+    this.checkLevelUp();
+  }
+
+  applyChoice(c) {
     const p = this.p;
+    // un coffre chanceux peut proposer plus de nouveautés que de places libres
+    const full = c.kind === 'weapon' ? !p.weapons.some((x) => x.id === c.id) && p.weapons.length >= MAX_WEAPON_SLOTS
+      : c.kind === 'passive' && !p.passives[c.id] && Object.keys(p.passives).length >= MAX_PASSIVE_SLOTS;
+    if (full) c = { kind: 'coins' };
     if (c.kind === 'weapon') {
       const w = p.weapons.find((x) => x.id === c.id);
       if (w) {
@@ -765,12 +874,6 @@ export class Game {
       this.shake = 8;
       this.emit('evolve', { id: c.id, x: p.x, y: p.y });
     }
-    this.chestPick = false;
-    this.choices = [];
-    this.state = 'run';
-    p.inv = Math.max(p.inv, 0.6);
-    this.emit('picked', { c });
-    this.checkLevelUp();
   }
 
   // ---------------------------------------------------------------- bilan
@@ -779,6 +882,8 @@ export class Game {
       stageId: this.stageId,
       heroId: this.heroId,
       tier: this.tier,
+      mode: this.mode,
+      rule: this.ruleId,
       time: this.t,
       kills: this.kills,
       level: this.p.level,

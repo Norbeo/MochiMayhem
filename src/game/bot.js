@@ -19,6 +19,17 @@ export function botInput(g, skill = 1) {
     fx += (dx / d) * w;
     fy += (dy / d) * w;
   });
+  for (const list of [g.strikes, g.zones]) {
+    for (const s of list) {
+      const dx = p.x - s.x;
+      const dy = p.y - s.y;
+      const d = Math.hypot(dx, dy) || 1;
+      if (d > s.r + 26) continue;
+      const w = 2.4 * (1.2 - d / (s.r + 26));
+      fx += (dx / d) * w;
+      fy += (dy / d) * w;
+    }
+  }
   for (const s of g.eshots) {
     const dx = p.x - s.x;
     const dy = p.y - s.y;

@@ -1,5 +1,6 @@
 // Missions quotidiennes (3 par jour, tirées au sort à partir de la date) et récompense de connexion.
 import { mulberry32, hashStr } from '../game/rng.js';
+import { dailyChallenge } from '../data/daily.js';
 import { todayStr } from '../core/storage.js';
 
 // metric : kills (cumulé) | level (max sur une partie) | time (max sur une partie) | bosses | gems | runs | wins | coins
@@ -29,6 +30,13 @@ export function ensureDaily(save, now = new Date()) {
   }
   save.daily = { date: today, missions };
   return true;
+}
+
+/** Défi du jour : remis à zéro à minuit. */
+export function todayChallenge(save, now = new Date()) {
+  const date = todayStr(now);
+  if (save.challenge.date !== date) save.challenge = { date, tries: 0, won: false };
+  return dailyChallenge(date);
 }
 
 export function updateMissions(save, summary) {

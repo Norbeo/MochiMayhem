@@ -6,10 +6,12 @@ import { CONFIG } from '../config.js';
 import { describeChoice, buildItems } from './describe.js';
 import { hasVip } from '../services/iap.js';
 import { rewardedAvailable } from '../services/ads.js';
-import { ic, COIN, artURL, bossImage, heroImage } from '../art.js';
+import { ic, COIN, artURL, heroImage } from '../art.js';
 import { HEROES } from '../data/heroes.js';
 import { sensRow, changeSens } from './settings.js';
 import { nextGoal } from '../meta/progress.js';
+import { heroProgress } from '../meta/heroLevels.js';
+import { sfx } from '../core/audio.js';
 
 const cache = {};
 function setText(id, v) {
@@ -33,13 +35,15 @@ export function initRun() {
     'revive-no': () => app.actions.declineRevive(),
     double: () => app.actions.doubleCoins(),
     home: () => app.actions.goHome(),
-    again: () => app.actions.startRun(),
+    again: () => app.actions.startRun(app.game?.mode === 'daily' ? 'daily' : undefined),
+    chest: () => openChest(),
   });
 }
 
 export function showHud(on) {
   $('#lowhp').classList.remove('on');
   $('#banner').classList.remove('show');
+  $('#cine').classList.remove('on');
   show($('#hud'), on);
   show($('#menu'), !on);
   for (const k in cache) delete cache[k];
@@ -91,7 +95,18 @@ export function banner(text, img, small) {
   bannerTimer = setTimeout(() => el.classList.remove('show'), 2300);
 }
 
-export const bossBanner = (id, name) => banner(t('warn.boss', { n: name }), bossImage(id));
+/** Entrée en scène d'un boss : bandes de cinéma et nom en grand, le temps de sa chute. */
+let cineTimer = null;
+export function bossEntrance(name) {
+  const el = $('#cine');
+  el.innerHTML = `<div class="cine-name"><small>${t('warn.bossIn')}</small><b>${name}</b></div>`;
+  el.classList.remove('on');
+  void el.offsetWidth;
+  el.classList.add('on');
+  $('#banner').classList.remove('show');
+  clearTimeout(cineTimer);
+  cineTimer = setTimeout(() => el.classList.remove('on'), 1900);
+}
 
 export function hurtFlash() {
   const el = $('#hurt');
@@ -119,16 +134,43 @@ export function rerollsLeft(g) {
 const buildRow = (g) => `<div class="build">${buildItems(g)
   .map((i) => `<span class="${i.passive ? 'pas' : ''} ${i.evo ? 'evo' : ''}">${i.icon}<i>${i.level}</i></span>`).join('')}</div>`;
 
+/** Coffre : il tremble, s'ouvre (tout seul ou d'un appui), puis montre son contenu. */
+let chest = null;
+export function showChest(g) {
+  chest = { g, timer: setTimeout(openChest, 900) };
+  overlay().innerHTML = `<div class="chest-scene" data-act="chest"><i class="rays"></i><img class="chest-img" src="${artURL('item/chest')}" alt=""></div>`;
+  show(overlay(), true);
+  sfx('creak');
+}
+
+function openChest() {
+  if (!chest || chest.open) return;
+  chest.open = true;
+  clearTimeout(chest.timer);
+  const { g } = chest;
+  const scene = $('.chest-scene');
+  if (!scene || g !== app.game || g.state !== 'levelup') return;
+  scene.classList.add('open');
+  if (g.lucky) scene.classList.add('lucky');
+  $('.chest-img', scene).src = artURL('item/chest_open');
+  sfx(g.lucky ? 'jackpot' : 'chest');
+  setTimeout(() => {
+    if (g === app.game && g.state === 'levelup' && $('.chest-scene')) showLevelUp(g);
+  }, g.lucky ? 850 : 480);
+}
+
 export function showLevelUp(g) {
-  const chest = g.chestPick;
+  const isChest = g.chestPick;
+  const { lucky } = g;
   const cards = g.choices.map((c, i) => {
     const d = describeChoice(c, g);
     const tag = d.evo ? `<span class="cl evo">${t('lvl.evo')}</span>` : d.level ? `<span class="cl ${d.isNew ? 'new' : ''}">${d.isNew ? t('lvl.new') : t('lvl.lv', { n: d.level })}</span>` : '';
-    return `<button class="choice ${d.evo ? 'evo' : ''}" data-act="choose" data-arg="${i}">${tag}<div class="ci">${d.icon}</div><div style="flex:1;min-width:0"><div class="cn">${d.name}</div><div class="cd">${d.desc}</div>${d.hint ? `<div class="ch">${d.hint}</div>` : ''}</div></button>`;
+    return `<button class="choice ${d.evo ? 'evo' : ''} ${lucky ? 'got' : ''}" data-act="choose" data-arg="${i}">${tag}<div class="ci">${d.icon}</div><div style="flex:1;min-width:0"><div class="cn">${d.name}</div><div class="cd">${d.desc}</div>${d.hint ? `<div class="ch">${d.hint}</div>` : ''}</div></button>`;
   }).join('');
-  const canReroll = rerollsLeft(g) > 0 && (hasVip() || rewardedAvailable());
-  overlay().innerHTML = `<div class="panel"><h1>${chest ? ic('item/chest_open') + ' ' + t('lvl.chest') : t('lvl.up')}</h1><div class="muted">${t('lvl.pick')}</div>
+  const canReroll = !lucky && rerollsLeft(g) > 0 && (hasVip() || rewardedAvailable());
+  overlay().innerHTML = `<div class="panel"><h1>${lucky ? t('lvl.jackpot') : isChest ? ic('item/chest_open') + ' ' + t('lvl.chest') : t('lvl.up')}</h1><div class="muted">${t(lucky ? 'lvl.jackpotD' : 'lvl.pick')}</div>
     <div class="choices">${cards}</div>${buildRow(g)}
+    ${lucky ? `<div class="btns"><button class="btn" data-act="choose" data-arg="0">${t('lvl.takeAll')}</button></div>` : ''}
     ${canReroll ? `<div class="btns"><button class="btn gold sm" data-act="reroll">${ic('icon/ui_reroll')} ${hasVip() ? t('lvl.reroll') : t('lvl.rerollAd')} (${rerollsLeft(g)})</button></div>` : ''}</div>`;
   show(overlay(), true);
 }
@@ -151,13 +193,19 @@ export function showRevive(g) {
 export function showResult(r) {
   const s = r.summary;
   const goal = nextGoal(app.save);
+  const endless = s.mode === 'endless';
+  const good = r.won || r.record;
+  const hp = heroProgress(app.save, s.heroId);
+  const title = endless ? t(r.record ? 'res.record' : 'res.endless') : t(r.won ? (s.mode === 'daily' ? 'res.daily' : 'res.win') : 'res.lose');
+  const firstTxt = r.first ? (s.mode === 'daily' ? `${ic('item/chest_open')} ${t('daily.reward')}` : `${ic(`item/gem${s.tier - 1}`)} ${t('res.first', { n: t('tier.' + s.tier) })}`) : '';
   const goalTxt = goal && t(goal.missing > 0 ? 'res.next' : 'res.can', { n: fmtNum(goal.missing), w: goal.name || t(goal.key) });
-  overlay().innerHTML = `<div class="panel"><img class="panel-hero ${r.won ? 'joy' : 'sad'}" src="${heroImage(s.heroId)}" alt=""><h1 class="${r.won ? 'win' : ''}">${t(r.won ? 'res.win' : 'res.lose')}</h1>
+  overlay().innerHTML = `<div class="panel"><img class="panel-hero ${good ? 'joy' : 'sad'}" src="${heroImage(s.heroId)}" alt=""><h1 class="${good ? 'win' : ''}">${title}</h1>
     <div class="stats"><div>${t('res.time')}<b>${fmtTime(s.time)}</b></div><div>${t('res.kills')}<b>${fmtNum(s.kills)}</b></div>
     <div>${t('res.level')}<b>${s.level}</b></div><div>${t('res.bosses')}<b>${s.bosses}</b></div></div>
     <div class="muted">${t('res.coins')}${r.vip ? ' · ' + ic('icon/ui_vip') + ' ' + t('res.vipx2') : ''}</div>
     <div class="big-coins" id="resCoins">+${fmtNum(r.coins)} ${COIN}</div>
-    ${r.first ? `<div class="chip unlock">${ic(`item/gem${s.tier - 1}`)} ${t('res.first', { n: t('tier.' + s.tier) })} +${fmtNum(r.first)} ${COIN}</div>` : ''}
+    ${r.first ? `<div class="chip unlock">${firstTxt} +${fmtNum(r.first)} ${COIN}</div>` : ''}
+    <div class="hero-xp ${r.hero.to > r.hero.from ? 'up' : ''}"><b>${HEROES[s.heroId].name}</b><span>${t(r.hero.to > r.hero.from ? 'hl.up' : 'hl.lv', { n: hp.level })}</span><div class="prog"><i style="width:${hp.pct}%"></i></div><span>+${r.hero.gain} XP</span></div>
     ${r.unlockedStage ? `<div class="unlock-stage" style="background-image:url('${artURL('stage_' + r.unlockedStage)}')"><b>${t('res.unlock', { n: t('stage.' + r.unlockedStage) })}</b></div>` : ''}
     ${goalTxt ? `<div class="goal"><div class="prog"><i style="width:${goal.pct}%"></i></div><small>${goalTxt}</small></div>` : ''}
     <div class="btns">

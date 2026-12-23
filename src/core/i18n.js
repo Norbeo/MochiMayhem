@@ -1,5 +1,12 @@
 // Traductions FR / EN. Les noms propres (héros, armes, ennemis) restent en anglais, comme le titre du jeu.
 const EN = {
+  'tier.4': 'Endless', 'res.endless': 'What a run!', 'res.record': 'New record!', 'res.daily': 'Challenge won!', 'warn.bossIn': 'Here comes',
+  'lvl.jackpot': 'Jackpot!', 'lvl.jackpotD': 'Lucky chest: everything is yours!', 'lvl.takeAll': 'Take it all',
+  'daily.btn': 'Daily', 'daily.title': 'Daily challenge', 'daily.reward': 'Reward', 'daily.done': 'Reward claimed', 'daily.later': 'Later', 'daily.noteSolo': 'Same challenge for everyone.', 'daily.note': 'Same challenge for everyone. All weapons can show up.',
+  'rule.fast': 'Sugar rush', 'rule.fast.d': 'Everything moves much faster.', 'rule.giants': 'Giant sweets', 'rule.giants.d': 'Fewer enemies, but huge and tough.', 'rule.rich': 'Coin shower', 'rule.rich.d': 'Every coin counts triple.',
+  'rule.bosses': 'Boss parade', 'rule.bosses.d': 'Five bosses, one after another.', 'rule.tiny': 'Mini swarm', 'rule.tiny.d': 'Tiny enemies, absolutely everywhere.', 'rule.glass': 'Glass candy', 'rule.glass.d': 'You hit very hard, but you are very fragile.', 'rule.solo': 'One weapon', 'rule.solo.d': 'A single weapon for the whole run, but super powerful.',
+  'hl.lv': 'Lv. {n}', 'hl.up': 'Level {n}!', 'hl.note': 'Play a hero to level them up: +2% damage and HP per level.', 'hl.next5': 'Lv. 5: {b} for ALL heroes', 'hl.next10': 'Lv. 10: talent doubled', 'hl.max': 'Max level: talent doubled',
+  'a.hero_lv5': 'Rising star|Raise a hero to level 5', 'a.hero_lv10': 'Superstar|Raise a hero to level 10', 'a.heroes_lv5': 'All-star team|Raise all 8 heroes to level 5', 'a.endless_8': 'Marathon|Last 8 min in Endless', 'a.endless_12': 'Unstoppable|Last 12 min in Endless', 'a.daily_1': 'Challenger|Win a daily challenge', 'a.daily_10': 'Regular|Win 10 daily challenges',
   'tier.1': 'Normal', 'tier.2': 'Hard', 'tier.3': 'Extreme', 'res.first': 'First {n} win!', 'coins.no': 'Not enough coins', 'run.kills': '{n} defeated! +{c}',
   'stage.volcano': 'Caramel Volcano', 'trait.crit': 'Crit chance', 'trait.cd': 'Cooldown', 'trait.regen': 'HP regen', 'load.error': 'Loading failed. Check your connection.', 'load.retry': 'Retry',
   'a.volcano_win': 'Lava lover|Win Caramel Volcano', 'a.gems_6': 'Gem hunter|Earn 6 world gems', 'a.gems_all': 'Sugar legend|Earn all 12 world gems',
@@ -64,6 +71,13 @@ const EN = {
 };
 
 const FR = {
+  'tier.4': 'Sans fin', 'res.endless': 'Belle course !', 'res.record': 'Nouveau record !', 'res.daily': 'Défi réussi !', 'warn.bossIn': 'Voici',
+  'lvl.jackpot': 'Jackpot !', 'lvl.jackpotD': 'Coffre chanceux : tout est à vous !', 'lvl.takeAll': 'Tout prendre',
+  'daily.btn': 'Défi', 'daily.title': 'Défi du jour', 'daily.reward': 'Récompense', 'daily.done': 'Récompense obtenue', 'daily.later': 'Plus tard', 'daily.noteSolo': 'Le même défi pour tout le monde.', 'daily.note': 'Le même défi pour tout le monde. Toutes les armes peuvent apparaître.',
+  'rule.fast': 'Coup de sucre', 'rule.fast.d': 'Tout va beaucoup plus vite.', 'rule.giants': 'Friandises géantes', 'rule.giants.d': 'Moins d’ennemis, mais énormes et coriaces.', 'rule.rich': 'Pluie de pièces', 'rule.rich.d': 'Chaque pièce compte triple.',
+  'rule.bosses': 'Défilé de boss', 'rule.bosses.d': 'Cinq boss, les uns après les autres.', 'rule.tiny': 'Mini nuée', 'rule.tiny.d': 'Des ennemis minuscules, mais partout.', 'rule.glass': 'Bonbon de verre', 'rule.glass.d': 'Vous frappez très fort, mais vous êtes très fragile.', 'rule.solo': 'Une seule arme', 'rule.solo.d': 'Une seule arme pour toute la partie, mais surpuissante.',
+  'hl.lv': 'Niv. {n}', 'hl.up': 'Niveau {n} !', 'hl.note': 'Jouez un héros pour le faire progresser : +2 % de dégâts et de PV par niveau.', 'hl.next5': 'Niv. 5 : {b} pour TOUS les héros', 'hl.next10': 'Niv. 10 : talent doublé', 'hl.max': 'Niveau maximum : talent doublé',
+  'a.hero_lv5': 'Étoile montante|Monter un héros au niveau 5', 'a.hero_lv10': 'Superstar|Monter un héros au niveau 10', 'a.heroes_lv5': 'Équipe de rêve|Monter les 8 héros au niveau 5', 'a.endless_8': 'Marathon|Tenir 8 min en mode Sans fin', 'a.endless_12': 'Inarrêtable|Tenir 12 min en mode Sans fin', 'a.daily_1': 'Challenger|Réussir un défi du jour', 'a.daily_10': 'Habitué|Réussir 10 défis du jour',
   'tier.1': 'Normal', 'tier.2': 'Difficile', 'tier.3': 'Extrême', 'res.first': 'Première victoire en {n} !', 'coins.no': 'Pas assez de pièces', 'run.kills': '{n} vaincus ! +{c}',
   'stage.volcano': 'Volcan Caramel', 'trait.crit': 'Critique', 'trait.cd': 'Recharge', 'trait.regen': 'PV', 'load.error': 'Le chargement a échoué. Vérifiez votre connexion.', 'load.retry': 'Réessayer',
   'a.volcano_win': 'Cœur de lave|Gagner le Volcan Caramel', 'a.gems_6': 'Chasseur de gemmes|Gagner 6 gemmes de monde', 'a.gems_all': 'Légende sucrée|Gagner les 12 gemmes de monde',

@@ -169,7 +169,7 @@ const back = await ev(async () => {
   const g = window.__mm.app.game;
   g.spawnBoss({ id: 'lemonKing', hp: 9999, t: 105 });
   const e = g.boss;
-  e.x = g.p.x + 5000;
+  g.intro = null; e.x = g.p.x + 5000;
   await new Promise((r) => setTimeout(r, 300));
   return Math.hypot(e.x - g.p.x, e.y - g.p.y) < g.spawnR * 1.5;
 });
@@ -233,7 +233,7 @@ await click('#overlay [data-act="home"]');
 console.log('# Mondes, difficultés, illustrations');
 const tiers = () => ev(() => [...document.querySelectorAll('.tier')].map((e) => (e.classList.contains('off') ? 0 : 1)).join(''));
 await ev(() => { const s = window.__mm.app.save; for (const k in s.stages) Object.assign(s.stages[k], { wins: 0, tier: 0 }); s.selStage = 'meadow'; s.selTier = 1; window.__mm.app.refresh.menu(); });
-ok(await tiers() === '100', 'seule la difficulté Normal est ouverte au début');
+ok(await tiers() === '1000', 'seule la difficulté Normal est ouverte au début');
 await click('[data-act="stage-next"]');
 ok(!(await ev(() => document.querySelector('.btn.play').matches(':not(.off)'))), 'monde 2 verrouillé');
 await click('[data-act="stage-prev"]');
@@ -246,7 +246,7 @@ ok(await p.isVisible('.chip.unlock') && await p.isVisible('.unlock-stage'), 'pre
 ok(await ev(() => window.__mm.app.save.coins) >= c0 + 100, 'prime de première victoire créditée');
 await click('#overlay [data-act="home"]');
 await wait(300);
-ok(await tiers() === '110', 'gagner en Normal ouvre Difficile');
+ok(await tiers() === '1101', 'gagner en Normal ouvre Difficile et Sans fin');
 await click('.tier:nth-child(2)');
 await click('[data-act="play"]');
 await wait(300);
@@ -274,6 +274,84 @@ for (const tab of ['heroes', 'upgrades', 'shop', 'quests', 'home']) {
 }
 ok(!/\p{Extended_Pictographic}/u.test(html), 'aucun emoji dans les menus');
 ok(await ev(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0)), 'toutes les images des menus sont chargées');
+
+console.log('# Mode sans fin');
+await ev(() => { const s = window.__mm.app.save; s.selStage = 'meadow'; s.selHero = 'mochi'; window.__mm.app.refresh.menu(); });
+await click('.tier:nth-child(4)');
+await click('[data-act="play"]');
+await wait(300);
+ok(await ev(() => window.__mm.app.game.mode) === 'endless', 'partie sans fin lancée');
+await ev(() => { const g = window.__mm.app.game; g.p.inv = 999; g.t = 299; g.bossIdx = 3; g.eventIdx = 99; g.spawnBoss({ t: 285, id: 'queenCupcake', hp: 10, final: true }); });
+await wait(2300);
+await ev(() => { const g = window.__mm.app.game; g.killEnemy(g.boss); });
+await wait(200);
+ok(await ev(() => window.__mm.app.game.state !== 'won'), 'battre le dernier boss ne termine pas la partie');
+await ev(() => { const g = window.__mm.app.game; g.enemies.length = 0; g.gems.length = 0; g.pickups.length = 0; g.pendingLevels = 0; g.t = 500; });
+await wait(600);
+ok(await ev(() => window.__mm.app.game.loop > 0 && window.__mm.app.game.hpMult() > 5), 'les vagues continuent, plus fortes');
+await ev(() => window.__mm.app.actions.quitRun());
+await wait(300);
+ok(await ev(() => window.__mm.app.save.stages.meadow.endless >= 500), 'record sans fin enregistré');
+ok(await p.isVisible('#overlay .hero-xp'), 'expérience du héros affichée en fin de partie');
+await click('#overlay [data-act="home"]');
+await wait(300);
+
+console.log('# Défi du jour');
+await click('[data-act="daily"]');
+await wait(200);
+ok(await p.isVisible('#modal .rule'), 'règle du défi affichée');
+await click('#modal button[data-i="0"]');
+await wait(300);
+ok(await ev(() => window.__mm.app.game.mode === 'daily' && !!window.__mm.app.game.ruleId), 'défi lancé avec sa règle');
+const cd0 = await ev(() => { window.__mm.app.save.iap.vip = false; return window.__mm.app.save.coins; });
+await ev(() => { const g = window.__mm.app.game; if (g.state === 'levelup') window.__mm.app.actions.choose(0); g.pendingLevels = 0; g.state = 'run'; g.win(); });
+await wait(1800);
+ok(await ev(() => window.__mm.app.save.challenge.won), 'défi marqué comme réussi');
+ok(await ev(() => window.__mm.app.save.coins) >= cd0 + 500, 'récompense du défi créditée');
+await click('#overlay [data-act="again"]');
+await wait(300);
+ok(await ev(() => window.__mm.app.game.mode) === 'daily', '« Rejouer » relance le défi');
+const cd1 = await ev(() => { const g = window.__mm.app.game; g.pendingLevels = 0; g.state = 'run'; g.win(); return window.__mm.app.save.coins; });
+await wait(1800);
+ok(await ev(() => window.__mm.app.save.coins) < cd1 + 500, 'récompense donnée une seule fois par jour');
+await click('#overlay [data-act="home"]');
+await wait(300);
+
+console.log('# Coffres');
+await ev(() => { const s = window.__mm.app.save; s.selTier = 1; window.__mm.startRun(); const g = window.__mm.app.game; g.p.inv = 999; g.pendingChests = 1; g.luckyChests = 1; });
+await wait(250);
+ok(await p.isVisible('.chest-scene'), 'le coffre apparaît fermé');
+await p.click('.chest-scene');
+await wait(1000);
+ok(await p.locator('.choice.got').count() === 3, 'coffre chanceux : trois améliorations');
+await click('#overlay .btn[data-act="choose"]');
+await wait(150);
+ok(await ev(() => { const g = window.__mm.app.game; return g.state === 'run' && g.p.weapons.reduce((n, w) => n + w.level, 0) + Object.values(g.p.passives).reduce((a, b) => a + b, 0) >= 4; }), 'tout est pris d\'un coup');
+await ev(() => { window.__mm.app.game.pendingChests = 1; });
+await wait(2000);
+ok(await p.locator('.choice').count() === 3 && !(await p.locator('.choice.got').count()), 'coffre normal : s\'ouvre tout seul, un choix parmi trois');
+await click('.choice');
+
+console.log('# Attaques des 8 boss');
+for (const id of await ev(async () => Object.keys((await import('/src/data/enemies.js')).BOSSES))) {
+  const r = await ev(async (id) => {
+    const g = window.__mm.app.game;
+    Object.assign(g, { state: 'run', boss: null, pendingLevels: 0, pendingChests: 0, choices: [] });
+    g.enemies.length = g.gems.length = g.pickups.length = g.eshots.length = 0;
+    g.p.weapons.length = 0; g.p.inv = 999; g.t = 60; g.bossIdx = 0; g.eventIdx = 99;
+    g.spawnBoss({ id, hp: 1e6, t: 100 });
+    const froze = !!g.intro;
+    let seen = 0;
+    const n0 = g.enemies.length;
+    await new Promise((r) => setTimeout(r, 5200));
+    seen = g.eshots.length + g.strikes.length + g.zones.length + (g.boss.combo || 0) + (g.boss.dashSt || 0) + g.enemies.length - n0;
+    return { froze, seen };
+  }, id);
+  ok(r.froze && r.seen > 0, `${id} : entrée en scène puis attaque`);
+}
+await ev(() => window.__mm.app.actions.quitRun());
+await wait(200);
+await click('#overlay [data-act="home"]');
 
 console.log('# Ancienne sauvegarde');
 const old = await b.newContext({ viewport: { width: 390, height: 844 } });
