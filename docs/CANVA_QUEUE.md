@@ -21,7 +21,7 @@ Images déposées par lui dans C:\Users\PC_Gamer\Downloads\RPG\MochiMayhem (P01 
 - [x] P03 boss A : Lemon King, Broccoli Titan, Queen Cupcake (2 poses chacun) — MAHef3Qv-AI
 - [x] P04 boss B : Pickle Baron, Jelly King, Gumdrop Giant (2 poses chacun) — MAHef1SoR28
 - [x] P05 12 icônes d'armes : 6 armes + 6 évolutions — MAHegLhWxTI
-- [ ] P06 9 icônes de passifs
+- [x] P06 9 icônes de passifs — MAHegPFcRn4
 - [ ] P07 8 icônes d'améliorations permanentes
 - [ ] P08 projectiles et effets : étoile, perle, feuille, bombe, tir ennemi, arc de coup, explosion, éclair + versions évoluées
 - [ ] P09 objets : 3 gemmes, pièce, tas de pièces, coeur, aimant, coffre fermé, coffre ouvert
