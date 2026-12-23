@@ -1,7 +1,7 @@
 # File des illustrations Canva (remplace ART_LIST.md)
 
 Statut : FILE LANCÉE le 23 déc. 2026 à 00 h 30, accord de l'utilisateur pour toute la nuit, sans redemander. Prompts : docs/CANVA_PROMPTS.md.
-Échecs « cooling down » d'affilée : 1.
+Échecs « cooling down » d'affilée : 0.
 Images déposées par lui dans C:\Users\PC_Gamer\Downloads\RPG\MochiMayhem (P01 = V1.jpg). Découpe : scripts/art/cut.py.
 
 ## Règles
@@ -36,6 +36,6 @@ Images déposées par lui dans C:\Users\PC_Gamer\Downloads\RPG\MochiMayhem (P01 
 
 ## Contenu supplémentaire
 - [x] P25 3 nouveaux héros — MAHehCnTTpI
-- [ ] P26 monde 4 « Caramel Volcano » : 6 nouveaux ennemis
+- [x] P26 monde 4 « Caramel Volcano » : 6 nouveaux ennemis — MAHehHJqiV4
 - [ ] P27 monde 4 : 2 nouveaux boss
 - [ ] P28 décors monde 4 / [ ] P29 sol monde 4 / [ ] P30 paysage monde 4
