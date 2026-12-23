@@ -32,7 +32,7 @@ Images déposées par lui dans C:\Users\PC_Gamer\Downloads\RPG\MochiMayhem (P01 
 - [x] P20 fond du menu (9:16) — MAHegwuF8qQ / [x] P21 écran de chargement, héros en groupe (9:16) — MAHeg6NIv_4
 - [x] P22 icône de l'app (1:1) — MAHeg6-f7Uc
 - [x] P23 boutique : pack de départ, pass VIP, pièces gratuites — MAHeg4-yz_0
-- [ ] P24 visuel Play Store (paysage)
+- [x] P24 visuel Play Store (paysage) (peu de place à gauche : étendre le ciel ou réduire le logo) — MAHeg8sYPkA
 
 ## Contenu supplémentaire
 - [ ] P25 3 nouveaux héros
