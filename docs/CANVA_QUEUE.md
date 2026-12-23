@@ -29,7 +29,7 @@ Images déposées par lui dans C:\Users\PC_Gamer\Downloads\RPG\MochiMayhem (P01 
 - [x] P11 décors Candy Meadow — MAHegctT5uU / [x] P12 décors Choco Cave — MAHegXr5BFw / [x] P13 décors Frosty Fizz (8 objets chacun) — MAHegYvD-GI
 - [x] P14 sol Meadow — MAHegWESLNw / [x] P15 sol Cave — MAHegmb1Rvk / [x] P16 sol Frosty (textures vues de dessus, raccordables) — MAHegkC94AY
 - [x] P17 paysage Meadow — MAHegryln7c / [x] P18 paysage Cave — MAHegm36iUo / [x] P19 paysage Frosty (16:9) — MAHegnffcm8
-- [ ] P20 fond du menu (9:16) / [ ] P21 écran de chargement, héros en groupe (9:16)
+- [x] P20 fond du menu (9:16) — MAHegwuF8qQ / [ ] P21 écran de chargement, héros en groupe (9:16)
 - [ ] P22 icône de l'app (1:1)
 - [ ] P23 boutique : pack de départ, pass VIP, pièces gratuites
 - [ ] P24 visuel Play Store (paysage)
