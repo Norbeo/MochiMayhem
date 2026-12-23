@@ -15,6 +15,7 @@ const p = await ctx.newPage();
 const errors = [];
 p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 p.on('pageerror', (e) => errors.push(e.message));
+p.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
 
 const ev = (fn, arg) => p.evaluate(fn, arg);
 const click = (sel) => p.click(sel, { force: true });
@@ -22,7 +23,8 @@ const wait = (ms) => p.waitForTimeout(ms);
 
 console.log('# Démarrage et menus');
 await p.goto(URL);
-await wait(1200);
+await p.waitForSelector('#loading', { state: 'detached', timeout: 30000 });
+await wait(400);
 ok(await p.isVisible('#menu'), 'menu visible au démarrage');
 ok((await p.textContent('#s-home .logo')).includes('Mochi'), 'logo affiché');
 for (const tab of ['heroes', 'upgrades', 'shop', 'quests', 'home']) {
@@ -226,6 +228,59 @@ await ev(() => window.__mm.app.actions.quitRun());
 await wait(300);
 ok(!(await p.isVisible('#btnDouble')), 'VIP : pas de bouton « doubler » (gains x2 déjà inclus)');
 await click('#overlay [data-act="home"]');
+
+console.log('# Mondes, difficultés, illustrations');
+const tiers = () => ev(() => [...document.querySelectorAll('.tier')].map((e) => (e.classList.contains('off') ? 0 : 1)).join(''));
+await ev(() => { const s = window.__mm.app.save; for (const k in s.stages) Object.assign(s.stages[k], { wins: 0, tier: 0 }); s.selStage = 'meadow'; s.selTier = 1; window.__mm.app.refresh.menu(); });
+ok(await tiers() === '100', 'seule la difficulté Normal est ouverte au début');
+await click('[data-act="stage-next"]');
+ok(!(await ev(() => document.querySelector('.btn.play').matches(':not(.off)'))), 'monde 2 verrouillé');
+await click('[data-act="stage-prev"]');
+await click('[data-act="play"]');
+await wait(300);
+const c0 = await ev(() => window.__mm.app.save.coins);
+await ev(() => window.__mm.app.game.win());
+await wait(1700);
+ok(await p.isVisible('.chip.unlock') && await p.isVisible('.unlock-stage'), 'première victoire : prime et nouveau monde annoncés');
+ok(await ev(() => window.__mm.app.save.coins) >= c0 + 100, 'prime de première victoire créditée');
+await click('#overlay [data-act="home"]');
+await wait(300);
+ok(await tiers() === '110', 'gagner en Normal ouvre Difficile');
+await click('.tier:nth-child(2)');
+await click('[data-act="play"]');
+await wait(300);
+ok(await ev(() => window.__mm.app.game.tier) === 2, 'partie lancée en Difficile');
+await ev(() => window.__mm.app.actions.quitRun());
+await wait(200);
+await click('#overlay [data-act="home"]');
+await ev(() => { const s = window.__mm.app.save; for (const k in s.stages) Object.assign(s.stages[k], { wins: 1, tier: 3 }); });
+for (const [stage, hero, boss] of [['volcano', 'macaron', 'caramelGolem'], ['volcano', 'dango', 'chiliDragon'], ['frosty', 'sundae', 'broccoliTitan']]) {
+  await ev(([st, h]) => { const s = window.__mm.app.save; s.heroes.push(h); s.selStage = st; s.selHero = h; s.selTier = 3; window.__mm.startRun(); }, [stage, hero]);
+  await ev((boss) => { const g = window.__mm.app.game; g.t = 200; g.spawnBoss({ id: boss, hp: 300, t: 195 }); g.boss.pt.fill(0.1); g.p.inv = 99; window.__mm.app.autoplay = true; }, boss);
+  await wait(2500);
+  ok(await ev(() => window.__mm.app.game.state !== 'dead'), `${stage} : ${hero} contre ${boss}`);
+  await ev(() => { window.__mm.app.autoplay = false; window.__mm.app.actions.quitRun(); });
+  await wait(200);
+  await click('#overlay [data-act="home"]');
+  await wait(200);
+}
+let html = '';
+for (const tab of ['heroes', 'upgrades', 'shop', 'quests', 'home']) {
+  await click(`#nav button[data-arg="${tab}"]`);
+  await wait(400);
+  html += await ev(() => document.querySelector('#app').innerText);
+}
+ok(!/\p{Extended_Pictographic}/u.test(html), 'aucun emoji dans les menus');
+ok(await ev(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0)), 'toutes les images des menus sont chargées');
+
+console.log('# Ancienne sauvegarde');
+const old = await b.newContext({ viewport: { width: 390, height: 844 } });
+await old.addInitScript(() => localStorage.setItem('mochimayhem.save', JSON.stringify({ v: 1, coins: 77, heroes: ['mochi', 'boba'], stages: { meadow: { wins: 2, best: 300 }, cave: { wins: 0, best: 90 }, frosty: { wins: 0, best: 0 } } })));
+const p2 = await old.newPage();
+p2.on('pageerror', (e) => errors.push(e.message));
+await p2.goto(URL);
+await p2.waitForSelector('.btn.play');
+ok(await p2.evaluate(() => { const s = window.__mm.app.save; return s.coins === 77 && s.stages.meadow.tier === 1 && s.stages.volcano.wins === 0 && s.heroes.length === 2; }), 'progression conservée, nouveau monde ajouté');
 
 console.log('# Erreurs console');
 ok(errors.length === 0, `aucune erreur JS (${errors.length})`);

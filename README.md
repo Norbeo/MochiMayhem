@@ -1,4 +1,4 @@
-# 🍡 Mochi Mayhem
+# Mochi Mayhem
 
 Survivor-like mobile en style chibi kawaii. Le royaume de Sugarvale est envahi par les Sourlings : un petit héros se déplace au joystick, attaque automatiquement, ramasse des gemmes et choisit 1 amélioration parmi 3. Parties de ~5 min, 3 boss, méta-progression, missions quotidiennes, succès.
 
@@ -21,7 +21,7 @@ Prérequis : Node 22+ pour le web ; **Node 24+ pour la CLI Capacitor 9** (`npx c
 |---|---|
 | `src/data` | Données d'équilibrage : héros, armes, passifs, ennemis, stages, méta |
 | `src/game` | Moteur pur (sans DOM) : boucle, spawner, armes, IA, bot de test |
-| `src/render` | Canvas : sprites procéduraux, caméra, effets |
+| `src/render` | Canvas : sprites illustrés, animation, caméra, effets |
 | `src/ui` | Écrans DOM/CSS (accueil, héros, boutique, HUD, overlays) |
 | `src/meta` | Progression permanente, missions, succès |
 | `src/services` | Pubs (AdMob), achats (RevenueCat), consentement (UMP), avec mocks web |
@@ -29,7 +29,7 @@ Prérequis : Node 22+ pour le web ; **Node 24+ pour la CLI Capacitor 9** (`npx c
 | `scripts/sim.mjs` | Simulateur d'équilibrage headless |
 
 ## Illustrations
-Les sprites sont dessinés en code. Les PNG Canva optionnels (voir `docs/ART_LIST.md`, V01–V17) sont chargés automatiquement s'ils sont déposés dans `public/art/` (noms listés dans le document).
+Toutes les images viennent de 30 planches Canva (liste et prompts : `docs/CANVA_QUEUE.md`). Pour les refaire : `python3 scripts/art/build.py <dossier avec V1.jpg à V30.jpg>` découpe tout dans `public/art/`, génère les icônes et l'écran de démarrage Android, et les visuels Play Store dans `store/`.
 
 ## Pubs et achats : passer en production
 1. **AdMob** : créer l'app, les blocs *rewarded* et *interstitial*. Le jeu utilise par défaut les IDs de test Google.

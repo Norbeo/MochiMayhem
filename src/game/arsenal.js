@@ -144,7 +144,7 @@ export function updateWeapon(g, w, dt) {
         const ty = e.y;
         g.later(i * 0.14, () => {
           if (g.state === 'dead') return;
-          g.shots.push({ kind: 'bomb', sx: p.x, sy: p.y, tx, ty, x: p.x, y: p.y, h: 0, t: 0, dur: 0.65, dmg, radius, dead: false });
+          g.shots.push({ kind: 'bomb', sx: p.x, sy: p.y, tx, ty, x: p.x, y: p.y, h: 0, t: 0, dur: 0.65, dmg, radius, evo: w.level > 6, dead: false });
         });
       }
       break;

@@ -2,9 +2,12 @@
 import { HERO_ORDER } from '../data/heroes.js';
 import { WEAPON_ORDER } from '../data/weapons.js';
 import { META_MAX } from '../data/metaUpgrades.js';
+import { STAGE_ORDER, TIERS } from '../data/stages.js';
 import { ownsWeapon } from './progress.js';
 
 const maxMeta = (s) => Math.max(0, ...Object.values(s.metaLv));
+
+const worldGems = (s) => STAGE_ORDER.reduce((n, id) => n + s.stages[id].tier, 0);
 
 export const ACHIEVEMENTS = [
   { id: 'first_run', reward: 30, prog: (s) => [s.stats.runs, 1] },
@@ -25,6 +28,9 @@ export const ACHIEVEMENTS = [
   { id: 'meta_max', reward: 400, prog: (s) => [maxMeta(s), META_MAX] },
   { id: 'cave_win', reward: 250, prog: (s) => [s.stages.cave.wins, 1] },
   { id: 'frosty_win', reward: 500, prog: (s) => [s.stages.frosty.wins, 1] },
+  { id: 'volcano_win', reward: 900, prog: (s) => [s.stages.volcano.wins, 1] },
+  { id: 'gems_6', reward: 600, prog: (s) => [worldGems(s), 6] },
+  { id: 'gems_all', reward: 2000, prog: (s) => [worldGems(s), STAGE_ORDER.length * TIERS.length] },
   { id: 'rich', reward: 200, prog: (s) => [s.stats.coinsEarned, 10000] },
   { id: 'revive_1', reward: 60, prog: (s) => [s.stats.revives, 1] },
   { id: 'streak_7', reward: 300, prog: (s) => [s.login.streak, 7] },

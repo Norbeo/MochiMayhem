@@ -13,6 +13,7 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, arr) => {
 }, []));
 const RUNS = +(args.runs || 30);
 const STAGE = args.stage || 'meadow';
+const TIER = +(args.tier || 1);
 const HERO = args.hero || 'mochi';
 const METALV = +(args.meta || 0);
 const SEED = +(args.seed || 1);
@@ -24,7 +25,7 @@ export function runOne(seed, opts = {}) {
   const levels = {};
   for (const id of META_ORDER) levels[id] = opts.meta ?? METALV;
   const g = new Game({
-    heroId: opts.hero || HERO, stageId: opts.stage || STAGE, seed,
+    heroId: opts.hero || HERO, stageId: opts.stage || STAGE, tier: opts.tier || TIER, seed,
     bonus: bonusFromLevels(levels), weapons: args['all-weapons'] ? WEAPON_ORDER : WEAPON_ORDER.filter((w) => WEAPONS[w].free), fx: false,
   });
   g.view = { w: 330, h: 714 };
@@ -58,7 +59,7 @@ if (process.argv[1] && process.argv[1].endsWith('sim.mjs')) {
   for (let i = 0; i < RUNS; i++) res.push(runOne(SEED + i * 7919));
   const times = res.map((r) => r.time).sort((a, b) => a - b);
   const wins = res.filter((r) => r.won);
-  console.log(`# stage=${STAGE} hero=${HERO} metaLv=${METALV} runs=${RUNS} skill=${SKILL} (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
+  console.log(`# stage=${STAGE} tier=${TIER} hero=${HERO} metaLv=${METALV} runs=${RUNS} skill=${SKILL} (${((Date.now() - t0) / 1000).toFixed(1)}s)`);
   console.log(`victoires ${pct(res, (r) => r.won)} | durée moy ${fmtT(avg(res, (r) => r.time))} | médiane ${fmtT(times[times.length >> 1])} | victoire moy ${wins.length ? fmtT(avg(wins, (r) => r.time)) : '-'}`);
   console.log(`niveau moy ${avg(res, (r) => r.level).toFixed(1)} | kills moy ${avg(res, (r) => r.kills).toFixed(0)} | pièces ramassées ${avg(res, (r) => r.coinsPicked).toFixed(0)} | boss moy ${avg(res, (r) => r.bosses).toFixed(1)} | évolutions moy ${avg(res, (r) => r.evos).toFixed(2)}`);
   const buckets = [0, 60, 120, 180, 240, 300, 360, 999].map((b, i, arr) => [b, arr[i + 1]]).slice(0, -1);

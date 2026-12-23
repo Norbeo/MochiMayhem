@@ -1,7 +1,7 @@
 // Tour visuel : capture chaque écran et moment clé, dans test-output/tour. Usage : node tests/tour.mjs [largeur hauteur]
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
-const W = +(process.argv[2] || 390), H = +(process.argv[3] || 844), OUT = `test-output/tour-${W}${process.env.ART ? '-art' : ''}`;
+const W = +(process.argv[2] || 390), H = +(process.argv[3] || 844), OUT = `test-output/tour-${W}`;
 mkdirSync(OUT, { recursive: true });
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, locale: 'fr-FR' });
@@ -9,14 +9,6 @@ const p = await ctx.newPage();
 const errs = [];
 p.on('pageerror', (e) => errs.push(e.message));
 p.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
-// ART=1 : simule la présence des illustrations pour vérifier les emplacements
-if (process.env.ART) {
-  await p.route(/\/art\/.*\.png/, (r) => {
-    const n = r.request().url().match(/art\/(.*)\.png/)[1];
-    const [w, h] = n === 'title' ? [720, 1280] : n.startsWith('stage') ? [640, 360] : [512, 512];
-    r.fulfill({ contentType: 'image/svg+xml', body: `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#8fc7ff"/><circle cx="50%" cy="50%" r="${h / 4}" fill="#ffb3d1"/><text x="50%" y="52%" font-size="${w / 10}" text-anchor="middle">${n}</text></svg>` });
-  });
-}
 const shot = (n) => p.screenshot({ path: `${OUT}/${n}.png` });
 const ev = (f, a) => p.evaluate(f, a);
 await p.goto((process.env.URL || 'http://127.0.0.1:5173/') + '?test=1');
@@ -56,9 +48,16 @@ await ev(() => { const g = window.__mm.app.game; g.p.hp = 20; g.p.weapons[0].lev
 await p.waitForTimeout(400); await shot('levelup-evo');
 await ev(() => window.__mm.app.actions.choose(0)); await p.waitForTimeout(350); await shot('evolve');
 await ev(() => window.__mm.app.game.win()); await p.waitForTimeout(1800); await shot('result-win');
-for (const s of ['cave', 'frosty']) {
-  await ev((s) => { const a = window.__mm.app; a.save.stats.stageWins = a.save.stats.stageWins || {}; a.renderer.setStage(window.__mm.STAGES[s]); }, s);
-  await p.waitForTimeout(100);
+await ev(() => window.__mm.goHome()); await p.waitForTimeout(500);
+// les autres mondes, avec d'autres héros et toutes les armes
+await ev(() => { const s = window.__mm.app.save; for (const k in s.stages) { s.stages[k].wins = 1; s.stages[k].tier = 2; } s.heroes.push('macaron', 'dango', 'sundae'); s.weapons.push('leaf', 'bomb', 'zap'); });
+for (const [st, h, w] of [['cave', 'macaron', ['wand', 'leaf', 'bomb']], ['frosty', 'dango', ['slash', 'orbit']], ['volcano', 'sundae', ['zap', 'orbit', 'bomb']]]) {
+  await ev(([st, h]) => { const s = window.__mm.app.save; s.selStage = st; s.selHero = h; window.__mm.app.refresh.menu(); }, [st, h]);
+  await p.waitForTimeout(400); await shot(`home-${st}`);
+  await ev((w) => { window.__mm.startRun(); const g = window.__mm.app.game; for (const id of w) if (!g.p.weapons.some((x) => x.id === id)) g.addWeapon(id); for (const x of g.p.weapons) x.level = st7(x); g.recompute(); function st7() { return 7; } }, w);
+  for (const [T, n] of [[107, 'boss1'], [150, 'mid'], [197, 'boss2'], [287, 'boss3']]) { await ff(T); await p.waitForTimeout(1300); await shot(`${st}-${n}`); }
+  await ev(() => window.__mm.app.actions.quitRun()); await p.waitForTimeout(300);
+  await ev(() => window.__mm.goHome()); await p.waitForTimeout(300);
 }
 console.log('erreurs:', errs.length, errs.slice(0, 5));
 await b.close();

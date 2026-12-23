@@ -18,14 +18,17 @@ cornichons et autres bonbons aigres tout en colère. Un petit héros chibi doit 
 
 Durée cible : victoire en 4:45 à 5:30 ; défaite en général entre 2:30 et 5:00.
 
-## Héros (5)
+## Héros (8)
 | Héros | Arme de départ | Trait | Déblocage |
 |---|---|---|---|
 | Mochi (lapin-riz) | Sparkle Wand | +10 % XP | Gratuit |
-| Boba (chat bubble tea) | Pearl Orbit | +12 % vitesse | 800 |
-| Pudding (chiot chevalier) | Sugar Slash | +25 % PV | 2 200 |
+| Boba (chat bubble tea) | Pearl Orbit niv. 3 | +12 % vitesse | 800 |
+| Pudding (chiot chevalier) | Sugar Slash niv. 3 | +25 % PV | 2 200 |
 | Matcha (grenouille) | Leaf Boomerang | +15 % zone | 4 500 |
+| Macaron (oiseau archer) | Sparkle Wand niv. 2 | +15 % critique | 6 000 |
 | Cocoa (ours) | Cocoa Bomb | +15 % dégâts | 8 000 |
+| Dango (hamster) | Sugar Slash niv. 4 | -12 % recharge | 11 000 |
+| Sundae (pingouin) | Zap Sprinkles niv. 2 | +1,2 PV/s | 15 000 |
 
 ## Armes (6, niveaux 1 à 6)
 Sparkle Wand (projectiles guidés), Pearl Orbit (perles en orbite), Sugar Slash (arc de mêlée),
@@ -36,21 +39,23 @@ Leaf Boomerang (aller-retour perforant), Cocoa Bomb (explosion de zone), Zap Spr
 Heart Candy (PV), Sneaker (vitesse), Magnet Pop (aimant), Power Pop (dégâts), Quick Tick (recharge),
 Big Bubble (zone), Mint Regen (régénération), Wisdom Cookie (XP), Lucky Clover (critique).
 
-## Ennemis (8) et boss (6)
+## Ennemis (15) et boss (8)
 Gumdrop (base), Lemonlet (rapide, zigzag), Pickleton (tank lent), Brocco (costaud), Cupcake Spitter (tireur),
 Sour Bat (volant erratique), Jelly Splitter (se divise), Donut Roller (charge).
-Boss : Lemon King, Broccoli Titan, Queen Cupcake, Pickle Baron, Jelly King, Gumdrop Giant — chacun avec 2 patterns.
+Boss : Lemon King, Broccoli Titan, Queen Cupcake, Pickle Baron, Jelly King, Gumdrop Giant, Chili Dragon, Caramel Golem — chacun avec 2 ou 3 patterns et une pose d'attaque.
+Monde 4 : Chili Hothead, Emberling, Walnut Bandit, Hot Sauce (tireur), Ginger Brute (charge), Ember Bat.
 
-## Niveaux (3)
-1. **Candy Meadow** (gratuit) — 2. **Choco Cave** (après victoire niveau 1) — 3. **Frosty Fizz** (après victoire niveau 2).
-Chaque niveau : palette, pool d'ennemis, boss et multiplicateurs propres.
+## Niveaux (4)
+1. **Candy Meadow** (gratuit) — 2. **Choco Cave** (après victoire niveau 1) — 3. **Frosty Fizz** (après victoire niveau 2) — 4. **Caramel Volcano** (après victoire niveau 3).
+Chaque niveau se joue en **Normal, Difficile, Extrême** : gagner une difficulté donne une gemme, une prime unique et ouvre la suivante (12 gemmes à collectionner).
+Chaque niveau : décor, pool d'ennemis, boss et multiplicateurs propres.
 
 ## Méta-progression
 - **Pièces** (monnaie douce) : gagnées en fin de partie, missions, succès, pubs bonus.
 - **Améliorations permanentes** (niveau 10 max) : Vitality, Strength, Swiftness, Haste, Magnet, Wisdom, Greed, Luck.
 - **Déblocages** : héros, armes (Armory).
 - **Missions quotidiennes** : 3 par jour (graine = date) + **série de connexion** sur 7 jours.
-- **Succès** : 18, avec récompense en pièces.
+- **Succès** : 25, avec récompense en pièces.
 
 ## Monétisation (sans promesse de revenus)
 - **Pub récompensée** : ressusciter (1×/partie), doubler les gains, relancer les choix (max 2/partie), bonus de pièces boutique (3×/jour).
@@ -63,4 +68,4 @@ Chaque niveau : palette, pool d'ennemis, boss et multiplicateurs propres.
 - Moteur de jeu pur JS sans DOM (`src/game`) → rendu Canvas séparé (`src/render`) → simulation headless Node pour l'équilibrage.
 - UI en DOM/CSS (menus, HUD), services (`ads`, `iap`, `consent`) avec implémentations web simulées pour tester dans le navigateur.
 - Sauvegarde locale versionnée (localStorage), i18n FR/EN.
-- Art : sprites chibi procéduraux (cohérents, zéro asset) + illustrations Canva optionnelles (`public/art/*.png`) chargées si présentes (voir `docs/ART_LIST.md`).
+- Art : 30 planches Canva découpées en 146 images par `scripts/art/build.py` (liste : `docs/CANVA_QUEUE.md`). Aucun dessin en code pour les personnages, décors, armes ou icônes ; les animations sont faites en code à partir d'une seule image.

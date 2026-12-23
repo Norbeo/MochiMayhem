@@ -1,10 +1,17 @@
 // Niveaux : palette, difficulté, vagues (pools pondérés par palier de temps), évènements et boss.
-export const STAGE_ORDER = ['meadow', 'cave', 'frosty'];
+export const STAGE_ORDER = ['meadow', 'cave', 'frosty', 'volcano'];
+
+// Difficultés d'un monde : chaque niveau gagné rapporte une gemme et une prime unique, et ouvre le suivant.
+export const TIERS = [
+  { hp: 1, dmg: 1, coin: 1, bonus: 100 },
+  { hp: 1.4, dmg: 1.25, coin: 1.5, bonus: 300 },
+  { hp: 1.85, dmg: 1.5, coin: 2.2, bonus: 700 },
+];
 
 export const STAGES = {
   meadow: {
     id: 'meadow', name: 'Candy Meadow',
-    colors: { base: '#c9f2c7', alt: '#b9ebb8', deco: ['#ff9ec7', '#fff3a6', '#ffffff'], edge: '#9bdca0' },
+    base: '#c9f2c7',
     dens0: 5, densK: 0.42, cap: 220,
     hpK: 1.0, dmgK: 0.5, speedK: 0.25, xpMult: 1, coinMult: 1,
     pools: [
@@ -31,7 +38,7 @@ export const STAGES = {
   },
   cave: {
     id: 'cave', name: 'Choco Cave',
-    colors: { base: '#d9b99a', alt: '#cfab8a', deco: ['#8a5a3b', '#ffd27a', '#f2e3d0'], edge: '#b98f6b' },
+    base: '#d9b99a',
     dens0: 8, densK: 0.55, cap: 235,
     hpK: 1.9, dmgK: 1.0, speedK: 0.3, xpMult: 1.15, coinMult: 1.4,
     pools: [
@@ -56,9 +63,9 @@ export const STAGES = {
   },
   frosty: {
     id: 'frosty', name: 'Frosty Fizz',
-    colors: { base: '#d6ecff', alt: '#c6e2fb', deco: ['#ffffff', '#9fd4ff', '#ffb3d1'], edge: '#a9d0f0' },
+    base: '#d6ecff',
     dens0: 10, densK: 0.65, cap: 250,
-    hpK: 3.2, dmgK: 1.4, speedK: 0.35, xpMult: 1.2, coinMult: 1.9,
+    hpK: 2.7, dmgK: 1.25, speedK: 0.35, xpMult: 1.2, coinMult: 1.9,
     pools: [
       { from: 0, w: { lemonlet: 5, bat: 4, cupcake: 3, pickleton: 3 } },
       { from: 40, w: { lemonlet: 3, bat: 4, cupcake: 3, pickleton: 3, donut: 3, jelly: 3 } },
@@ -76,6 +83,31 @@ export const STAGES = {
       { t: 105, id: 'queenCupcake', hp: 1800 },
       { t: 195, id: 'lemonKing', hp: 3400 },
       { t: 285, id: 'broccoliTitan', hp: 6800, final: true },
+    ],
+  },
+  volcano: {
+    id: 'volcano', name: 'Caramel Volcano',
+    base: '#b89a96',
+    dens0: 11, densK: 0.7, cap: 260,
+    hpK: 3.4, dmgK: 1.5, speedK: 0.35, xpMult: 1.2, coinMult: 2.5,
+    pools: [
+      { from: 0, w: { chili: 6, ember: 6 } },
+      { from: 30, w: { chili: 5, ember: 5, emberBat: 3, walnut: 2 } },
+      { from: 75, w: { chili: 4, ember: 4, emberBat: 4, walnut: 3, sauce: 3 } },
+      { from: 130, w: { chili: 4, ember: 3, emberBat: 4, walnut: 4, sauce: 3, ginger: 4 } },
+    ],
+    events: [
+      { t: 40, type: 'swarm', enemy: 'ember', count: 24 },
+      { t: 70, type: 'elite', enemy: 'walnut' },
+      { t: 125, type: 'swarm', enemy: 'emberBat', count: 24 },
+      { t: 160, type: 'elite', enemy: 'ginger' },
+      { t: 220, type: 'swarm', enemy: 'chili', count: 30 },
+      { t: 250, type: 'elite', enemy: 'walnut' },
+    ],
+    bosses: [
+      { t: 105, id: 'jellyKing', hp: 2300 },
+      { t: 195, id: 'chiliDragon', hp: 4300 },
+      { t: 285, id: 'caramelGolem', hp: 8600, final: true },
     ],
   },
 };

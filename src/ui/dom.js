@@ -7,7 +7,7 @@ export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 let toastTimer = null;
 export function toast(msg) {
   const el = $('#toast');
-  el.textContent = msg;
+  el.innerHTML = msg; // textes internes uniquement (peuvent contenir une icône)
   el.classList.add('on');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('on'), 2200);

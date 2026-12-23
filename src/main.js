@@ -13,15 +13,15 @@ import { Renderer } from './render/renderer.js';
 import { STAGES, STAGE_ORDER } from './data/stages.js';
 import { HEROES } from './data/heroes.js';
 import { WEAPONS } from './data/weapons.js';
-import { preloadArt, preloadSprites } from './art.js';
+import { loadArt, artURL } from './art.js';
 import { $, applyI18n, toast, modal, closeModal } from './ui/dom.js';
-import { initMenu, renderAll, showTab } from './ui/screens.js';
+import { initMenu, renderAll, showTab, placeMenuArt } from './ui/screens.js';
 import { initRun, showHud, updateHud, banner, bossBanner, hurtFlash, showTutorial, showLevelUp, showPause, showRevive, showResult, hideOverlay, markDoubled, rerollsLeft } from './ui/run.js';
 import { installMocks } from './ui/mocks.js';
 import { initIap, hasVip } from './services/iap.js';
 import { initAds, showRewarded, rewardedAvailable, maybeShowInterstitial } from './services/ads.js';
 import { isNative } from './services/platform.js';
-import { currentBonus, unlockedWeapons, stageUnlocked, runReward, applyRun, applyEntitlements } from './meta/progress.js';
+import { currentBonus, unlockedWeapons, stageUnlocked, playTier, runReward, applyRun, applyEntitlements } from './meta/progress.js';
 import { ensureDaily, updateMissions, refreshLogin } from './meta/missions.js';
 
 const flow = { level: false, dead: false, finished: false, result: null };
@@ -53,6 +53,7 @@ function startRun() {
   const g = new Game({
     heroId: save.selHero,
     stageId: save.selStage,
+    tier: playTier(save),
     bonus: currentBonus(save),
     weapons: unlockedWeapons(save),
     seed: (Math.random() * 1e9) | 0,
@@ -107,7 +108,7 @@ function finishRun(g) {
   const before = STAGE_ORDER.filter((s) => stageUnlocked(save, s));
   const rw = runReward(summary, save, vip);
   const coins = rw.base + rw.vipBonus;
-  applyRun(save, summary, coins);
+  applyRun(save, summary, coins + rw.first);
   save.stats.revives += g.revivesUsed;
   save.stats.rerolls += g.rerollsUsed;
   updateMissions(save, summary);
@@ -115,7 +116,7 @@ function finishRun(g) {
   const unlocked = after.find((s) => !before.includes(s)) || null;
   persistNow();
   flow.result = { summary, base: rw.base, coins, vip, doubled: false };
-  showResult({ won: summary.won, summary, coins, vip, unlockedStage: unlocked, canDouble: !vip && rewardedAvailable() });
+  showResult({ won: summary.won, summary, coins, first: rw.first, vip, unlockedStage: unlocked, canDouble: !vip && rewardedAvailable() });
   sfx(summary.won ? 'win' : 'lose');
   stopMusic();
   renderAll();
@@ -223,11 +224,15 @@ function onGameEvent(ev) {
     case 'levelup': sfx('levelup'); break;
     case 'evolve':
       sfx('evolve');
-      banner(`${WEAPONS[ev.id].evo.icon} ${t('evo.done', { n: WEAPONS[ev.id].evo.name })}`);
+      banner(t('evo.done', { n: WEAPONS[ev.id].evo.name }), artURL(`icon/w_${ev.id}_evo`));
       break;
     case 'boss':
       sfx('boss');
       bossBanner(ev.id, ev.name);
+      break;
+    case 'milestone':
+      sfx('coin');
+      banner(t('run.kills', { n: ev.n, c: ev.c }), null, true);
       break;
     case 'warn':
       sfx('warn');
@@ -308,6 +313,23 @@ async function reloadIfOutdated(params) {
   }
 }
 
+/** Écran de chargement : barre de progression, et bouton « réessayer » si le réseau lâche. */
+async function loadGame() {
+  for (;;) {
+    try {
+      await loadArt((k) => {
+        $('#loadBar').style.width = `${Math.round(k * 100)}%`;
+      });
+      return;
+    } catch (e) {
+      const msg = $('#loadMsg');
+      msg.innerHTML = `${t('load.error')}<br><button class="btn sm">${t('load.retry')}</button>`;
+      await new Promise((r) => { $('button', msg).onclick = r; });
+      msg.textContent = '';
+    }
+  }
+}
+
 async function boot() {
   const params = new URLSearchParams(location.search);
   if (await reloadIfOutdated(params)) return;
@@ -320,6 +342,7 @@ async function boot() {
   setLang(detectLang(save.settings.lang));
   setAudioPrefs(save.settings.sound, save.settings.music);
   applyI18n();
+  await loadGame();
   app.sprites = buildSprites();
   const canvas = $('#game');
   app.renderer = new Renderer(canvas, app.sprites);
@@ -329,6 +352,7 @@ async function boot() {
   app.input.setSensitivity(save.settings.sens);
   const resize = () => {
     app.renderer.resize();
+    placeMenuArt();
     if (app.game) app.game.view = app.renderer.view;
   };
   window.addEventListener('resize', resize);
@@ -339,8 +363,6 @@ async function boot() {
   refreshLogin(save);
   applyEntitlements(save);
   persist();
-  await Promise.race([preloadSprites(), new Promise((r) => setTimeout(r, 8000))]);
-  await Promise.race([preloadArt(), new Promise((r) => setTimeout(r, 1200))]);
   initMenu();
   initRun();
 
@@ -393,6 +415,7 @@ async function boot() {
   }
 
   window.__mm = { app, startRun, goHome, finishRun, STAGES, HEROES, CONFIG };
+  $('#loading').remove();
   requestAnimationFrame(frame);
 
   // Services : achats puis pubs (le consentement UMP s'affiche avant toute pub).

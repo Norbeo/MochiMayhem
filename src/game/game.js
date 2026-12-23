@@ -5,7 +5,7 @@ import { WEAPONS, WEAPON_ORDER, MAX_WEAPON_LEVEL, MAX_WEAPON_SLOTS, EVO_LEVEL } 
 import { PASSIVES, PASSIVE_ORDER, MAX_PASSIVE_LEVEL, MAX_PASSIVE_SLOTS } from '../data/passives.js';
 import { HEROES, HERO_BASE } from '../data/heroes.js';
 import { ENEMIES, BOSSES } from '../data/enemies.js';
-import { STAGES } from '../data/stages.js';
+import { STAGES, TIERS } from '../data/stages.js';
 import { updateWeapon, makeWeapon, refreshWeaponStats } from './arsenal.js';
 import { updateEnemy, updateBoss } from './enemyAI.js';
 
@@ -16,6 +16,7 @@ export class Game {
    * @param {object} o
    * @param {string} o.heroId
    * @param {string} o.stageId
+   * @param {number} [o.tier]  difficulté du monde, 1 à 3
    * @param {object} [o.bonus]  bonus méta {hp,dmg,speed,cd,magnet,xp,coins,crit}
    * @param {string[]} [o.weapons] armes débloquées
    * @param {number} [o.seed]
@@ -27,6 +28,8 @@ export class Game {
     this.stageId = o.stageId || 'meadow';
     this.hero = HEROES[this.heroId];
     this.stage = STAGES[this.stageId];
+    this.tier = o.tier || 1;
+    this.diff = TIERS[this.tier - 1];
     this.bonus = Object.assign({ hp: 0, dmg: 0, speed: 0, cd: 0, magnet: 0, xp: 0, coins: 0, crit: 0 }, o.bonus || {});
     this.unlocked = o.weapons || WEAPON_ORDER.filter((w) => WEAPONS[w].free);
     if (!this.unlocked.includes(this.hero.start)) this.unlocked = this.unlocked.concat(this.hero.start);
@@ -92,10 +95,10 @@ export class Game {
   }
 
   hpMult() {
-    return 1 + (this.stage.hpK * this.t) / 100;
+    return this.diff.hp * (1 + (this.stage.hpK * this.t) / 100);
   }
   dmgScale() {
-    return 1 + (this.stage.dmgK * Math.min(this.t, 330)) / 300;
+    return this.diff.dmg * (1 + (this.stage.dmgK * Math.min(this.t, 330)) / 300);
   }
   speedScale() {
     return 1 + (this.stage.speedK * Math.min(this.t, 330)) / 300;
@@ -128,13 +131,13 @@ export class Game {
     const s = this.stats;
     s.maxHp = HERO_BASE.hp * (1 + b.hp + (tr.hp || 0) + pas.hp);
     s.speed = HERO_BASE.speed * (1 + b.speed + (tr.speed || 0) + pas.speed);
-    s.magnet = HERO_BASE.magnet * (1 + b.magnet + pas.magnet);
+    s.magnet = HERO_BASE.magnet * (1 + b.magnet + (tr.magnet || 0) + pas.magnet);
     s.dmg = 1 + b.dmg + (tr.dmg || 0) + pas.dmg;
-    s.cd = Math.max(0.45, 1 - b.cd - pas.cd);
+    s.cd = Math.max(0.45, 1 - b.cd - (tr.cd || 0) - pas.cd);
     s.area = 1 + (tr.area || 0) + pas.area;
-    s.regen = HERO_BASE.regen + pas.regen;
+    s.regen = HERO_BASE.regen + (tr.regen || 0) + pas.regen;
     s.xp = 1 + b.xp + (tr.xp || 0) + pas.xp;
-    s.crit = HERO_BASE.crit + b.crit + pas.crit;
+    s.crit = HERO_BASE.crit + b.crit + (tr.crit || 0) + pas.crit;
     p.maxHp = s.maxHp;
     if (!initial) p.hp += Math.max(0, p.maxHp - oldMax);
     for (const w of p.weapons) refreshWeaponStats(this, w);
@@ -298,13 +301,13 @@ export class Game {
     const pos = this.spawnPos(Math.min(this.spawnR * 0.8, 330));
     // PV ajustés au niveau atteint : un bon build garde un vrai combat, un build faible reste jouable
     const expected = 5 + b.t / 16;
-    const hp = b.hp * Math.min(2.2, Math.max(0.65, this.p.level / expected));
+    const hp = b.hp * this.diff.hp * Math.min(2.2, Math.max(0.65, this.p.level / expected));
     const e = {
-      uid: this.uid++, id: b.id, def: { ...def, id: def.base, xp: 0 }, bossDef: def, boss: true, final: !!b.final,
+      uid: this.uid++, id: b.id, def, bossDef: def, boss: true, final: !!b.final,
       x: pos.x, y: pos.y, kx: 0, ky: 0, r: def.r, hp, maxHp: hp,
       speed: def.speed * this.speedScale(), dmg: def.dmg * this.dmgScale(),
       dead: false, born: this.t, flash: 0, ph: 0, st: 0, tm: 3, dirx: 0, diry: 0, wcd: [0, 0, 0, 0, 0, 0, 0, 0],
-      pt: def.patterns.map((_, i) => 2 + i * 1.5), stun: 0, dashT: 0, dashSt: 0, ang: 0, spiral: 0,
+      pt: def.patterns.map((_, i) => 2 + i * 1.5), stun: 0, dashT: 0, dashSt: 0, ang: 0, spiral: 0, pose: 0,
     };
     this.enemies.push(e);
     this.boss = e;
@@ -341,7 +344,12 @@ export class Game {
     if (e.dead) return;
     e.dead = true;
     this.kills++;
-    this.emit('kill', { x: e.x, y: e.y, r: e.r, id: e.def.sprite || e.def.id, boss: e.boss });
+    this.emit('kill', { x: e.x, y: e.y, r: e.r, id: e.id, boss: e.boss, elite: e.elite, face: e.fx });
+    if (this.kills === 100 || this.kills === 250 || this.kills % 500 === 0) {
+      const c = this.kills < 500 ? 10 : 20;
+      this.coins += c;
+      this.emit('milestone', { n: this.kills, c });
+    }
     if (e.boss) {
       this.bossKills++;
       if (this.boss === e) this.boss = this.enemies.find((o) => o.boss && !o.dead) || null;
@@ -358,7 +366,7 @@ export class Game {
       this.dropGem(e.x, e.y, def.xp * 6 * this.stage.xpMult);
       if (this.rng() < 0.5) this.dropPickup('heart', e.x, e.y, 1);
       this.dropPickup('coin', e.x + 10, e.y, 3);
-      if (this.rng() < 0.35) this.dropPickup('magnet', e.x - 10, e.y, 1);
+      this.dropPickup('chest', e.x - 10, e.y, 1); // un combat d'élite est toujours récompensé
     } else {
       this.dropGem(e.x, e.y, def.xp * this.stage.xpMult);
       const r = this.rng();
@@ -415,7 +423,7 @@ export class Game {
     this.state = 'won';
     for (const e of this.enemies) if (!e.dead) {
       e.dead = true;
-      this.emit('kill', { x: e.x, y: e.y, r: e.r, id: e.def.sprite || e.def.id, boss: false });
+      this.emit('kill', { x: e.x, y: e.y, r: e.r, id: e.id, boss: e.boss, face: e.fx });
     }
     this.emit('win');
   }
@@ -744,6 +752,7 @@ export class Game {
     return {
       stageId: this.stageId,
       heroId: this.heroId,
+      tier: this.tier,
       time: this.t,
       kills: this.kills,
       level: this.p.level,

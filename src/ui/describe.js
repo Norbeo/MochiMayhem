@@ -1,7 +1,11 @@
 // Texte des améliorations proposées au level-up (généré à partir des données, donc toujours cohérent).
 import { WEAPONS, STAT_LABELS, EVO_LEVEL } from '../data/weapons.js';
 import { PASSIVES } from '../data/passives.js';
+import { ic } from '../art.js';
 import { t } from '../core/i18n.js';
+
+export const weaponIcon = (id, evo) => ic(`icon/w_${id}${evo ? '_evo' : ''}`);
+export const passiveIcon = (id) => ic(`icon/p_${id}`);
 
 export function weaponUpgradeText(id, level) {
   const lv = WEAPONS[id].levels;
@@ -34,19 +38,19 @@ function evoHint(c, g) {
   if (!g) return '';
   if (c.kind === 'weapon') {
     const p = PASSIVES[WEAPONS[c.id].evo.with];
-    return `${WEAPONS[c.id].evo.icon} ${t('lvl.evoWith', { n: `${p.icon} ${p.name}` })}`;
+    return `${weaponIcon(c.id, true)} ${t('lvl.evoWith', { n: `${passiveIcon(p.id)} ${p.name}` })}`;
   }
   const w = g.p.weapons.find((x) => WEAPONS[x.id].evo.with === c.id && x.level < EVO_LEVEL);
-  return w ? `✨ ${t('lvl.evoFor', { n: `${WEAPONS[w.id].icon} ${WEAPONS[w.id].name}` })}` : '';
+  return w ? t('lvl.evoFor', { n: `${weaponIcon(w.id)} ${WEAPONS[w.id].name}` }) : '';
 }
 
 /** Icône et niveau de chaque arme et passif possédés (écrans de niveau et de pause). */
 export function buildItems(g) {
   const items = g.p.weapons.map((w) => {
     const evo = w.level >= EVO_LEVEL;
-    return { icon: evo ? WEAPONS[w.id].evo.icon : WEAPONS[w.id].icon, level: evo ? '★' : w.level, evo };
+    return { icon: weaponIcon(w.id, evo), level: evo ? 'MAX' : w.level, evo };
   });
-  for (const id in g.p.passives) items.push({ icon: PASSIVES[id].icon, level: g.p.passives[id], passive: true });
+  for (const id in g.p.passives) items.push({ icon: passiveIcon(id), level: g.p.passives[id], passive: true });
   return items;
 }
 
@@ -54,13 +58,13 @@ export function buildItems(g) {
 export function describeChoice(c, g) {
   if (c.kind === 'weapon') {
     const w = WEAPONS[c.id];
-    if (c.evo) return { icon: w.evo.icon, name: w.evo.name, desc: weaponUpgradeText(c.id, c.level), hint: '', level: c.level, evo: true };
-    return { icon: w.icon, name: w.name, desc: weaponUpgradeText(c.id, c.level), hint: evoHint(c, g), level: c.level, isNew: c.level === 1 };
+    if (c.evo) return { icon: weaponIcon(c.id, true), name: w.evo.name, desc: weaponUpgradeText(c.id, c.level), hint: '', level: c.level, evo: true };
+    return { icon: weaponIcon(c.id), name: w.name, desc: weaponUpgradeText(c.id, c.level), hint: evoHint(c, g), level: c.level, isNew: c.level === 1 };
   }
   if (c.kind === 'passive') {
     const p = PASSIVES[c.id];
-    return { icon: p.icon, name: p.name, desc: passiveText(c.id), hint: evoHint(c, g), level: c.level, isNew: c.level === 1 };
+    return { icon: passiveIcon(c.id), name: p.name, desc: passiveText(c.id), hint: evoHint(c, g), level: c.level, isNew: c.level === 1 };
   }
-  if (c.kind === 'heal') return { icon: '🍰', name: t('lvl.heal'), desc: t('lvl.healD'), level: 0, isNew: false };
-  return { icon: '👛', name: t('lvl.coins'), desc: t('lvl.coinsD'), level: 0, isNew: false };
+  if (c.kind === 'heal') return { icon: ic('item/heart'), name: t('lvl.heal'), desc: t('lvl.healD'), level: 0, isNew: false };
+  return { icon: ic('item/coins'), name: t('lvl.coins'), desc: t('lvl.coinsD'), level: 0, isNew: false };
 }

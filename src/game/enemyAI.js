@@ -148,6 +148,7 @@ export function updateBoss(g, e, dt) {
     moveX *= 0.2;
     moveY *= 0.2;
   }
+  if (e.pose > 0) e.pose -= dt; // durée d'affichage de la pose d'attaque
   if (e.stun > 0) {
     e.stun -= dt;
     moveX = moveY = 0;
@@ -184,6 +185,7 @@ export function updateBoss(g, e, dt) {
     }
     e.pt[i] -= dt;
     if (e.pt[i] > 0) continue;
+    e.pose = name === 'spiral' ? 3 : name === 'dash' ? 1.6 : name === 'slam' ? 1.3 : 0.7;
     switch (name) {
       case 'dash':
         if (e.dashSt === 0 && d < 520) {
@@ -207,7 +209,7 @@ export function updateBoss(g, e, dt) {
         e.pt[i] = 6.5;
         break;
       case 'summon': {
-        const ids = Object.keys(g.currentPool()).filter((k) => ['gumdrop', 'lemonlet', 'jelly', 'bat'].includes(k));
+        const ids = Object.keys(g.currentPool()).filter((k) => ['gumdrop', 'lemonlet', 'jelly', 'bat', 'ember', 'emberBat'].includes(k));
         const pickId = ids.length ? ids[(g.rng() * ids.length) | 0] : 'gumdrop';
         for (let k = 0; k < 5; k++) {
           const a = (k / 5) * 6.283;

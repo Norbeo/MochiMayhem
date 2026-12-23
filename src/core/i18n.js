@@ -1,9 +1,11 @@
 // Traductions FR / EN. Les noms propres (héros, armes, ennemis) restent en anglais, comme le titre du jeu.
 const EN = {
-  'app.tagline': 'Cute chaos, sweet survival!',
-  'nav.home': 'Home', 'nav.heroes': 'Heroes', 'nav.upgrades': 'Upgrades', 'nav.shop': 'Shop', 'nav.quests': 'Quests',
+  'tier.1': 'Normal', 'tier.2': 'Hard', 'tier.3': 'Extreme', 'res.first': 'First {n} win!', 'coins.no': 'Not enough coins', 'run.kills': '{n} defeated! +{c}',
+  'stage.volcano': 'Caramel Volcano', 'trait.crit': 'Crit chance', 'trait.cd': 'Cooldown', 'trait.regen': 'HP regen', 'load.error': 'Loading failed. Check your connection.', 'load.retry': 'Retry',
+  'a.volcano_win': 'Lava lover|Win Caramel Volcano', 'a.gems_6': 'Gem hunter|Earn 6 world gems', 'a.gems_all': 'Sugar legend|Earn all 12 world gems',
+   'nav.home': 'Home', 'nav.heroes': 'Heroes', 'nav.upgrades': 'Upgrades', 'nav.shop': 'Shop', 'nav.quests': 'Quests',
   'home.play': 'PLAY', 'home.best': 'Best: {t}', 'home.locked': 'Win the previous world', 'home.vip': 'VIP',
-  'home.login': 'Daily gift ready!', 'home.hint': 'Drag anywhere to move. Your hero attacks by itself!',
+  'home.login': 'Daily gift ready!',
   'stage.meadow': 'Candy Meadow', 'stage.cave': 'Choco Cave', 'stage.frosty': 'Frosty Fizz',
   'hero.select': 'Select', 'hero.try': 'Try', 'hero.selected': 'Selected', 'hero.buy': 'Unlock', 'hero.starts': 'Starts with',
   'trait.xp': 'XP gain', 'trait.speed': 'Move speed', 'trait.hp': 'Max HP', 'trait.area': 'Area', 'trait.dmg': 'Damage',
@@ -60,10 +62,12 @@ const EN = {
 };
 
 const FR = {
-  'app.tagline': 'Chaos mignon, survie sucrée !',
-  'nav.home': 'Accueil', 'nav.heroes': 'Héros', 'nav.upgrades': 'Boosts', 'nav.shop': 'Boutique', 'nav.quests': 'Quêtes',
+  'tier.1': 'Normal', 'tier.2': 'Difficile', 'tier.3': 'Extrême', 'res.first': 'Première victoire en {n} !', 'coins.no': 'Pas assez de pièces', 'run.kills': '{n} vaincus ! +{c}',
+  'stage.volcano': 'Volcan Caramel', 'trait.crit': 'Critique', 'trait.cd': 'Recharge', 'trait.regen': 'PV', 'load.error': 'Le chargement a échoué. Vérifiez votre connexion.', 'load.retry': 'Réessayer',
+  'a.volcano_win': 'Cœur de lave|Gagner le Volcan Caramel', 'a.gems_6': 'Chasseur de gemmes|Gagner 6 gemmes de monde', 'a.gems_all': 'Légende sucrée|Gagner les 12 gemmes de monde',
+   'nav.home': 'Accueil', 'nav.heroes': 'Héros', 'nav.upgrades': 'Boosts', 'nav.shop': 'Boutique', 'nav.quests': 'Quêtes',
   'home.play': 'JOUER', 'home.best': 'Record : {t}', 'home.locked': 'Gagnez le monde précédent', 'home.vip': 'VIP',
-  'home.login': 'Cadeau du jour prêt !', 'home.hint': 'Glissez le doigt pour bouger. Votre héros attaque tout seul !',
+  'home.login': 'Cadeau du jour prêt !',
   'stage.meadow': 'Prairie Bonbon', 'stage.cave': 'Grotte Choco', 'stage.frosty': 'Givre Pétillant',
   'hero.select': 'Choisir', 'hero.try': 'Essayer', 'hero.selected': 'Choisi', 'hero.buy': 'Débloquer', 'hero.starts': 'Arme de départ',
   'trait.xp': "Gain d'XP", 'trait.speed': 'Vitesse', 'trait.hp': 'PV max', 'trait.area': 'Zone', 'trait.dmg': 'Dégâts',

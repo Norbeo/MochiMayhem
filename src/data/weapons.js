@@ -5,8 +5,8 @@ export const WEAPON_ORDER = ['wand', 'orbit', 'slash', 'leaf', 'bomb', 'zap'];
 
 export const WEAPONS = {
   wand: {
-    id: 'wand', name: 'Sparkle Wand', icon: '🪄', free: true, cost: 0,
-    evo: { name: 'Starfall Wand', icon: '🌠', with: 'quick' },
+    id: 'wand', name: 'Sparkle Wand', free: true, cost: 0,
+    evo: { name: 'Starfall Wand', with: 'quick' },
     levels: [
       { dmg: 9, cd: 0.8, count: 1, pierce: 0 },
       { dmg: 11, cd: 0.78, count: 2, pierce: 0 },
@@ -18,8 +18,8 @@ export const WEAPONS = {
     ],
   },
   orbit: {
-    id: 'orbit', name: 'Pearl Orbit', icon: '🧋', free: true, cost: 0,
-    evo: { name: 'Galaxy Pearls', icon: '🪐', with: 'bubble' },
+    id: 'orbit', name: 'Pearl Orbit', free: true, cost: 0,
+    evo: { name: 'Galaxy Pearls', with: 'bubble' },
     levels: [
       { dmg: 9, count: 2, radius: 52, spin: 3.6 },
       { dmg: 10, count: 3, radius: 56, spin: 3.7 },
@@ -31,8 +31,8 @@ export const WEAPONS = {
     ],
   },
   slash: {
-    id: 'slash', name: 'Sugar Slash', icon: '🍬', free: true, cost: 0,
-    evo: { name: 'Candy Cyclone', icon: '🌀', with: 'power' },
+    id: 'slash', name: 'Sugar Slash', free: true, cost: 0,
+    evo: { name: 'Candy Cyclone', with: 'power' },
     levels: [
       { dmg: 16, cd: 1.05, range: 66, arc: 2.2, double: 0 },
       { dmg: 19, cd: 1, range: 72, arc: 2.3, double: 0 },
@@ -44,8 +44,8 @@ export const WEAPONS = {
     ],
   },
   leaf: {
-    id: 'leaf', name: 'Leaf Boomerang', icon: '🍃', free: false, cost: 500,
-    evo: { name: 'Jade Tempest', icon: '🍀', with: 'sneaker' },
+    id: 'leaf', name: 'Leaf Boomerang', free: false, cost: 500,
+    evo: { name: 'Jade Tempest', with: 'sneaker' },
     levels: [
       { dmg: 12, cd: 1.45, count: 1, dist: 140 },
       { dmg: 13, cd: 1.4, count: 2, dist: 145 },
@@ -57,8 +57,8 @@ export const WEAPONS = {
     ],
   },
   bomb: {
-    id: 'bomb', name: 'Cocoa Bomb', icon: '💣', free: false, cost: 1200,
-    evo: { name: 'Choco Meteor', icon: '☄️', with: 'heart' },
+    id: 'bomb', name: 'Cocoa Bomb', free: false, cost: 1200,
+    evo: { name: 'Choco Meteor', with: 'heart' },
     levels: [
       { dmg: 20, cd: 2.2, count: 1, radius: 52 },
       { dmg: 24, cd: 2.2, count: 1, radius: 58 },
@@ -70,8 +70,8 @@ export const WEAPONS = {
     ],
   },
   zap: {
-    id: 'zap', name: 'Zap Sprinkles', icon: '⚡', free: false, cost: 2500,
-    evo: { name: 'Rainbow Storm', icon: '🌈', with: 'clover' },
+    id: 'zap', name: 'Zap Sprinkles', free: false, cost: 2500,
+    evo: { name: 'Rainbow Storm', with: 'clover' },
     levels: [
       { dmg: 12, cd: 1.6, chain: 3, strikes: 1 },
       { dmg: 14, cd: 1.6, chain: 4, strikes: 1 },

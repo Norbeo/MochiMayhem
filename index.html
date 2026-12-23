@@ -7,7 +7,9 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>Mochi Mayhem</title>
-    <link rel="icon" href="./art/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="./art/icon.webp" type="image/webp" />
+    <link rel="apple-touch-icon" href="./art/icon.webp" />
+    <link rel="preload" as="image" href="./art/loading.webp" />
   </head>
   <body>
     <div id="app">
@@ -18,10 +20,10 @@
       <!-- Menus -->
       <div id="menu" class="layer">
         <header id="topbar">
-          <div class="pill coin"><span class="ico">🪙</span><b id="coinVal">0</b></div>
+          <div class="pill coin"><img class="ic" src="./art/item/coin.webp" alt="" /><b id="coinVal">0</b></div>
           <div class="grow"></div>
-          <div id="vipBadge" class="badge hidden">👑 <span data-i18n="home.vip">VIP</span></div>
-          <button class="icon-btn" data-act="settings" aria-label="Settings">⚙️</button>
+          <div id="vipBadge" class="badge hidden"><img class="ic" src="./art/icon/ui_vip.webp" alt="" /> <span data-i18n="home.vip">VIP</span></div>
+          <button class="icon-btn" data-act="settings" aria-label="Settings"><img class="ic" src="./art/icon/ui_settings.webp" alt="" /></button>
         </header>
         <main id="screens"></main>
         <nav id="nav"></nav>
@@ -30,9 +32,9 @@
       <!-- HUD de partie -->
       <div id="hud" class="layer hidden">
         <div class="hud-top">
-          <button id="btnPause" class="icon-btn" aria-label="Pause"><i class="ico-pause"></i></button>
+          <button id="btnPause" class="icon-btn" aria-label="Pause"><img class="ic" src="./art/icon/ui_pause.webp" alt="" /></button>
           <div class="hud-time" id="hudTime">0:00</div>
-          <div class="hud-stats"><span>🪙 <b id="hudCoins">0</b></span><span>💀 <b id="hudKills">0</b></span></div>
+          <div class="hud-stats"><span><img class="ic" src="./art/item/coin.webp" alt="" /> <b id="hudCoins">0</b></span><span><img class="ic" src="./art/enemy/gumdrop.webp" alt="" /> <b id="hudKills">0</b></span></div>
         </div>
         <div class="bar xp"><i id="xpFill"></i><span id="lvlTxt">Lv 1</span></div>
         <div id="bossBar" class="bar boss hidden"><i id="bossFill"></i><span id="bossName"></span></div>
@@ -45,6 +47,7 @@
       <div id="overlay" class="layer hidden"></div>
       <div id="modal" class="layer hidden"></div>
       <div id="toast"></div>
+      <div id="loading" class="layer" style="background-image: url(./art/loading.webp)"><div id="loadMsg"></div><div class="bar"><i id="loadBar"></i></div></div>
     </div>
     <script type="module" src="/src/main.js"></script>
   </body>

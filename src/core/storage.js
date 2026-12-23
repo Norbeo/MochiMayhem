@@ -8,9 +8,11 @@ export function defaultSave() {
     heroes: ['mochi'],
     weapons: ['wand', 'orbit', 'slash'],
     metaLv: {},
-    stages: { meadow: { wins: 0, best: 0 }, cave: { wins: 0, best: 0 }, frosty: { wins: 0, best: 0 } },
+    // tier = plus haute difficulté gagnée (0 à 3)
+    stages: Object.fromEntries(['meadow', 'cave', 'frosty', 'volcano'].map((id) => [id, { wins: 0, best: 0, tier: 0 }])),
     selHero: 'mochi',
     selStage: 'meadow',
+    selTier: 1,
     stats: { runs: 0, kills: 0, wins: 0, bosses: 0, playTime: 0, maxLevel: 0, coinsEarned: 0, gems: 0, revives: 0, rerolls: 0, doubled: 0 },
     settings: { sound: true, music: true, vibrate: true, sens: 3, lang: null },
     daily: { date: '', missions: [] },
@@ -42,6 +44,8 @@ export function loadSave(suffix = '') {
     raw = null;
   }
   cache = merge(defaultSave(), raw || {});
+  // sauvegardes d'avant les difficultés : un monde déjà gagné compte pour la première
+  for (const s of Object.values(cache.stages)) if (s.wins > 0 && !s.tier) s.tier = 1;
   return cache;
 }
 

@@ -1,58 +1,51 @@
-// Illustrations optionnelles (Canva) : si public/art/<nom>.png existe, il est utilisé ; sinon dessin procédural.
-import { app } from './app.js';
-import { heroPortraitURL } from './render/sprites.js';
+// Illustrations du jeu : découpées depuis les planches Canva par scripts/art/build.py, rangées dans public/art.
+import { ENEMIES, BOSSES } from './data/enemies.js';
+import { HERO_ORDER } from './data/heroes.js';
+import { STAGE_ORDER } from './data/stages.js';
 
 const BASE = import.meta.env.BASE_URL || './';
-const NAMES = ['title', 'hero_mochi', 'hero_boba', 'hero_pudding', 'hero_matcha', 'hero_cocoa',
-  'boss_lemonKing', 'boss_broccoliTitan', 'boss_queenCupcake', 'boss_pickleBaron', 'boss_jellyKing', 'boss_gumdropGiant',
-  'stage_meadow', 'stage_cave', 'stage_frosty'];
-const found = {};
-const procedural = {};
 
-// Sprites de jeu détourés depuis les planches Canva (scripts/art/cut.py).
-const HERO_IDS = ['mochi', 'boba', 'pudding', 'matcha', 'cocoa'];
-const sprites = {};
+/** Adresse d'une illustration, par exemple artURL('icon/ui_home'). */
+export const artURL = (name) => `${BASE}art/${name}.webp`;
 
-export function preloadSprites() {
-  return Promise.all(HERO_IDS.map((id) => new Promise((res) => {
+/** Balise <img> d'une icône, à insérer dans le texte de l'interface. */
+export const ic = (name, cls = '') => `<img class="ic ${cls}" src="${artURL(name)}" alt="" draggable="false">`;
+export const COIN = ic('item/coin');
+
+export const heroImage = (id) => artURL(`hero/${id}`);
+export const bossImage = (id) => artURL(`boss/${id}`);
+
+const SHOTS = ['star', 'star_evo', 'pearl', 'pearl_evo', 'leaf', 'leaf_evo', 'bomb', 'bomb_evo', 'spit', 'slash', 'boom', 'bolt'];
+const ITEMS = ['gem0', 'gem1', 'gem2', 'coin', 'heart', 'magnet', 'chest'];
+
+/** Images dessinées dans le canvas (les icônes de menu sont chargées par le navigateur). */
+const GAME_ART = [
+  ...HERO_ORDER.map((id) => `hero/${id}`),
+  ...Object.keys(ENEMIES).map((id) => `enemy/${id}`),
+  ...Object.keys(BOSSES).flatMap((id) => [`boss/${id}`, `boss/${id}_atk`]),
+  ...SHOTS.map((id) => `shot/${id}`),
+  ...ITEMS.map((id) => `item/${id}`),
+  ...STAGE_ORDER.flatMap((id) => [`ground_${id}`, ...Array.from({ length: 8 }, (_, i) => `deco/${id}${i}`)]),
+  'menu',
+];
+
+const images = {};
+export const image = (name) => images[name];
+
+function load(name, retry = 2) {
+  return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
-      sprites[id] = img;
-      res();
+      images[name] = img;
+      resolve();
     };
-    img.onerror = () => res();
-    img.src = `${BASE}art/sprites/hero_${id}.webp`;
-  })));
+    img.onerror = () => (retry > 0 ? setTimeout(() => load(name, retry - 1).then(resolve, reject), 600) : reject(new Error(`image ${name}`)));
+    img.src = artURL(name);
+  });
 }
 
-export const heroSprite = (id) => sprites[id] || null;
-
-export function preloadArt() {
-  return Promise.all(NAMES.map((n) => new Promise((res) => {
-    const img = new Image();
-    img.onload = () => {
-      // Vérifie que le serveur n'a pas renvoyé une page HTML de repli (naturalWidth > 0 suffit pour une vraie image).
-      found[n] = `${BASE}art/${n}.png`;
-      res();
-    };
-    img.onerror = () => res();
-    img.src = `${BASE}art/${n}.png`;
-  })));
-}
-
-/** Image d'un boss : illustration si elle existe, sinon sprite du jeu. */
-export function bossImage(id) {
-  const k = `boss_${id}`;
-  if (found[k]) return found[k];
-  if (!procedural[k]) procedural[k] = app.sprites.boss[id].c.toDataURL();
-  return procedural[k];
-}
-
-export const artURL = (name) => found[name] || null;
-
-export function heroImage(id) {
-  if (found[`hero_${id}`]) return found[`hero_${id}`];
-  if (sprites[id]) return sprites[id].src;
-  if (!procedural[id]) procedural[id] = heroPortraitURL(app.sprites, id);
-  return procedural[id];
+/** Charge toutes les images du jeu. onProgress reçoit une valeur de 0 à 1. */
+export function loadArt(onProgress) {
+  let done = 0;
+  return Promise.all(GAME_ART.map((n) => load(n).then(() => onProgress(++done / GAME_ART.length))));
 }

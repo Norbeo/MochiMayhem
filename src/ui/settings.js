@@ -1,6 +1,7 @@
 // Réglages : son, musique, vibrations, langue, confidentialité (UMP), mentions.
 import { app } from '../app.js';
 import { $, show, modal, closeModal, toast } from './dom.js';
+import { ic } from '../art.js';
 import { t, setLang, detectLang, getLang } from '../core/i18n.js';
 import { persist, resetSave, persistNow } from '../core/storage.js';
 import { setAudioPrefs, sfx } from '../core/audio.js';
@@ -12,7 +13,7 @@ import { showPrivacyOptions, privacyOptionsRequired } from '../services/consent.
 export function sensRow() {
   const v = app.save.settings.sens;
   const pips = Array.from({ length: SENS_MAX }, (_, i) => `<i class="${i < v ? 'on' : ''}"></i>`).join('');
-  return `<div class="toggle sens"><span>🕹️ ${t('set.sens')}</span><div><button class="icon-btn" data-act="sens" data-do="sens" data-arg="-1" aria-label="-">−</button><div class="pips">${pips}</div><button class="icon-btn" data-act="sens" data-do="sens" data-arg="1" aria-label="+">+</button></div></div>`;
+  return `<div class="toggle sens"><span>${t('set.sens')}</span><div><button class="icon-btn" data-act="sens" data-do="sens" data-arg="-1" aria-label="-">−</button><div class="pips">${pips}</div><button class="icon-btn" data-act="sens" data-do="sens" data-arg="1" aria-label="+">+</button></div></div>`;
 }
 
 export function changeSens(d) {
@@ -26,16 +27,16 @@ function html() {
   const s = app.save.settings;
   const sw = (id, on) => `<button class="sw ${on ? 'on' : ''}" data-sw="${id}" aria-label="${id}"></button>`;
   const lang = s.lang || '';
-  return `<div class="panel"><h1>⚙️ ${t('set.title')}</h1>
+  return `<div class="panel"><h1>${ic('icon/ui_settings')} ${t('set.title')}</h1>
     <div class="toggle">${t('set.sound')}${sw('sound', s.sound)}</div>
     <div class="toggle">${t('set.music')}${sw('music', s.music)}</div>
     <div class="toggle">${t('set.vibrate')}${sw('vibrate', s.vibrate)}</div>
     ${sensRow()}
     <div class="toggle">${t('set.lang')}<select class="sel" data-lang><option value="" ${lang === '' ? 'selected' : ''}>${t('set.auto')}</option><option value="en" ${lang === 'en' ? 'selected' : ''}>English</option><option value="fr" ${lang === 'fr' ? 'selected' : ''}>Français</option></select></div>
     <div class="btns">
-      ${privacyOptionsRequired() ? `<button class="btn white sm" data-do="privacy">🔒 ${t('set.privacy')}</button>` : ''}
-      <button class="btn white sm" data-do="policy">📄 ${t('set.policy')}</button>
-      <button class="btn white sm" data-do="reset">🗑️ ${t('set.reset')}</button>
+      ${privacyOptionsRequired() ? `<button class="btn white sm" data-do="privacy">${ic('icon/ui_lock')} ${t('set.privacy')}</button>` : ''}
+      <button class="btn white sm" data-do="policy">${t('set.policy')}</button>
+      <button class="btn white sm" data-do="reset">${t('set.reset')}</button>
       <button class="btn" data-do="close">${t('set.close')}</button>
     </div>
     <div class="muted" style="margin-top:8px">${t('set.version', { v: CONFIG.version })}</div></div>`;
@@ -76,7 +77,7 @@ export function openSettings() {
       window.open(CONFIG.privacyUrl, '_blank');
     } else if (act === 'reset') {
       closeModal();
-      const yes = await modal({ title: '⚠️', body: `<p>${t('set.resetConfirm')}</p>`, buttons: [{ label: t('no'), cls: 'white', value: false }, { label: t('yes'), value: true }] });
+      const yes = await modal({ title: t('set.reset'), body: `<p>${t('set.resetConfirm')}</p>`, buttons: [{ label: t('no'), cls: 'white', value: false }, { label: t('yes'), value: true }] });
       if (yes) {
         resetSave();
         persistNow();

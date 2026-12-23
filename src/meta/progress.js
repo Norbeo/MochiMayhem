@@ -1,7 +1,7 @@
 // Méta-progression : pièces, déblocages, améliorations permanentes, récompenses de fin de partie.
 import { HEROES, HERO_ORDER } from '../data/heroes.js';
 import { WEAPONS, WEAPON_ORDER } from '../data/weapons.js';
-import { STAGES, STAGE_ORDER } from '../data/stages.js';
+import { STAGES, STAGE_ORDER, TIERS } from '../data/stages.js';
 import { META_UPGRADES, META_MAX, metaCost } from '../data/metaUpgrades.js';
 import { bonusFromLevels } from './bonuses.js';
 import { CONFIG } from '../config.js';
@@ -26,6 +26,10 @@ export function stageUnlocked(save, id) {
   if (i <= 0) return true;
   return save.stages[STAGE_ORDER[i - 1]].wins > 0;
 }
+
+/** Difficulté la plus haute jouable dans un monde (1 à 3). */
+export const maxTier = (save, id) => Math.min(TIERS.length, save.stages[id].tier + 1);
+export const playTier = (save) => Math.min(save.selTier, maxTier(save, save.selStage));
 
 export function buyHero(save, id) {
   const h = HEROES[id];
@@ -60,9 +64,11 @@ export function runReward(summary, save, vip) {
   const idx = STAGE_ORDER.indexOf(summary.stageId);
   const bonus = currentBonus(save);
   let c = summary.coinsPicked * 0.5 + summary.kills / 15 + summary.time / 20 + (summary.won ? 80 + idx * 40 : 0) + summary.bosses * 12;
-  c *= stage.coinMult * (1 + bonus.coins);
+  c *= stage.coinMult * TIERS[summary.tier - 1].coin * (1 + bonus.coins);
   c = Math.max(5, Math.round(c));
-  return { base: c, vipBonus: vip ? c : 0 };
+  // prime de première victoire à cette difficulté
+  const first = summary.won && save.stages[summary.stageId].tier < summary.tier ? Math.round(TIERS[summary.tier - 1].bonus * (1 + idx * 0.5)) : 0;
+  return { base: c, vipBonus: vip ? c : 0, first };
 }
 
 /** Applique le résultat d'une partie aux stats et à la sauvegarde. Retourne les pièces créditées. */
@@ -77,7 +83,9 @@ export function applyRun(save, summary, coins) {
   s.coinsEarned += coins;
   if (summary.won) {
     s.wins++;
-    save.stages[summary.stageId].wins++;
+    const st = save.stages[summary.stageId];
+    st.wins++;
+    st.tier = Math.max(st.tier, summary.tier);
   }
   save.stages[summary.stageId].best = Math.max(save.stages[summary.stageId].best, Math.floor(summary.time));
   save.ads.totalRuns++;

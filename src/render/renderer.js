@@ -1,16 +1,14 @@
 // Rendu Canvas du jeu : caméra, décor, entités, effets. Ne modifie jamais l'état du jeu.
 import { whiteOf, OL } from './sprites.js';
 import { bakeHero, FRAMES } from './heroAnim.js';
-import { heroSprite } from '../art.js';
+import { image } from '../art.js';
+import { ENEMIES, BOSSES } from '../data/enemies.js';
 
 const HERO_SIZE = 58; // hauteur du héros en unités de jeu
-const LEG_H = { boba: 0.2, cocoa: 0.24 };
-import { ENEMIES } from '../data/enemies.js';
-
-const TINT = {
-  gumdrop: '#ff7aa8', lemonlet: '#ffe14d', pickleton: '#9ad65a', brocco: '#55b850', cupcake: '#d6b7ff',
-  bat: '#b388ff', jelly: '#6ebeff', jellyMini: '#6ebeff', donut: '#ff8fb8',
-};
+const LEG_H = { boba: 0.2, cocoa: 0.24, macaron: 0.2, dango: 0.2, sundae: 0.16 }; // hauteur des jambes, part du sprite
+const GROUND = 300; // taille d'un carreau de sol, en unités de jeu
+const CELL = 120; // un décor au plus par case
+const tintOf = (id) => (ENEMIES[id] || BOSSES[id]).tint;
 const FONT = '"Baloo 2", system-ui, -apple-system, sans-serif';
 
 function hash2(a, b, s) {
@@ -80,26 +78,9 @@ export class Renderer {
   setStage(stage) {
     this.stageId = stage.id;
     this.stage = stage;
-    const t = document.createElement('canvas');
-    t.width = t.height = 192;
-    const x = t.getContext('2d');
-    x.fillStyle = stage.colors.base;
-    x.fillRect(0, 0, 192, 192);
-    x.fillStyle = stage.colors.alt;
-    for (const [px, py] of [[0, 0], [96, 96]]) {
-      x.beginPath();
-      x.roundRect(px + 6, py + 6, 84, 84, 22);
-      x.fill();
-    }
-    x.fillStyle = stage.colors.edge;
-    x.globalAlpha = 0.5;
-    for (const [px, py] of [[30, 50], [140, 40], [60, 150], [150, 160], [100, 100]]) {
-      x.beginPath();
-      x.arc(px, py, 2.4, 0, 7);
-      x.fill();
-    }
-    this.pattern = this.ctx.createPattern(t, 'repeat');
-    if (this.pattern && this.pattern.setTransform) this.pattern.setTransform(new DOMMatrix().scale(0.5));
+    const img = image(`ground_${stage.id}`);
+    this.pattern = this.ctx.createPattern(img, 'repeat');
+    this.pattern.setTransform(new DOMMatrix().scale(GROUND / img.naturalWidth));
     this.seed = stage.id.charCodeAt(0) * 977;
   }
 
@@ -117,24 +98,19 @@ export class Renderer {
           if (this.countFx('text') < 34) this.fx.push({ k: 'text', x: ev.x + (Math.random() - 0.5) * 8, y: ev.y, t: 0, d: 0.65, txt: Math.round(ev.amount), crit: ev.crit });
           break;
         case 'kill': {
-          const col = TINT[ev.id] || '#ffffff';
+          const col = tintOf(ev.id);
           const n = ev.boss ? 26 : 6;
           for (let k = 0; k < n; k++) {
             const a = Math.random() * 6.283;
             const sp = (ev.boss ? 120 : 60) * (0.4 + Math.random());
             this.fx.push({ k: 'puff', x: ev.x, y: ev.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, d: 0.35 + Math.random() * 0.2, r: (ev.boss ? 7 : 3.5) * (0.6 + Math.random() * 0.7), col });
           }
-          if (this.countFx('pop') < 24) this.fx.push({ k: 'pop', x: ev.x, y: ev.y, t: 0, d: 0.25, r: ev.r * 1.4, col });
+          // l'ennemi s'écrase au sol avant de disparaître
+          if (ev.boss || this.countFx('squash') < 40) this.fx.push({ k: 'squash', x: ev.x, y: ev.y, t: 0, d: ev.boss ? 0.6 : 0.22, r: ev.r, face: ev.face < 0 ? -1 : 1, sp: ev.boss ? this.S.boss[ev.id].atk : this.S.enemy[ev.id], s: ev.elite ? 1.45 : 1 });
           break;
         }
         case 'boom':
-          this.fx.push({ k: 'ring', x: ev.x, y: ev.y, t: 0, d: 0.4, r: ev.r, col: '#ffb36b' });
-          this.fx.push({ k: 'pop', x: ev.x, y: ev.y, t: 0, d: 0.3, r: ev.r * 0.8, col: '#ffe08a' });
-          for (let k = 0; k < 10; k++) {
-            const a = Math.random() * 6.283;
-            const sp = 40 + Math.random() * 120;
-            this.fx.push({ k: 'puff', x: ev.x, y: ev.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, d: 0.4, r: 3 + Math.random() * 3, col: '#ffb36b' });
-          }
+          this.fx.push({ k: 'boom', x: ev.x, y: ev.y, t: 0, d: 0.34, r: ev.r, a: Math.random() * 6.283 });
           break;
         case 'slash':
           this.fx.push({ k: 'slash', x: ev.x, y: ev.y, ang: ev.ang, range: ev.range, arc: ev.arc, t: 0, d: 0.2 });
@@ -149,17 +125,17 @@ export class Renderer {
           this.fx.push({ k: 'ring', x: g.p.x, y: g.p.y, t: 0, d: 0.6, r: 90, col: '#fff3a6' });
           for (let k = 0; k < 14; k++) {
             const a = (k / 14) * 6.283;
-            this.fx.push({ k: 'star', x: g.p.x, y: g.p.y, vx: Math.cos(a) * 110, vy: Math.sin(a) * 110, t: 0, d: 0.6, r: 5, col: '#fff3a6' });
+            this.fx.push({ k: 'star', x: g.p.x, y: g.p.y, vx: Math.cos(a) * 110, vy: Math.sin(a) * 110, t: 0, d: 0.6, r: 5 });
           }
           break;
         case 'heal':
-          for (let k = 0; k < 6; k++) this.fx.push({ k: 'star', x: ev.x + (Math.random() - 0.5) * 20, y: ev.y, vx: 0, vy: -50, t: 0, d: 0.6, r: 4, col: '#ff8fb8' });
+          for (let k = 0; k < 6; k++) this.fx.push({ k: 'sprite', sp: this.S.item.heart, x: ev.x + (Math.random() - 0.5) * 30, y: ev.y - Math.random() * 20, vx: 0, vy: -60, t: 0, d: 0.7, r: 6 });
           break;
         case 'evolve':
           for (let k = 0; k < 28; k++) {
             const a = (k / 28) * 6.283;
             const sp = 110 + (k % 3) * 60;
-            this.fx.push({ k: 'star', x: ev.x, y: ev.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, d: 0.9, r: 7, col: ['#ffd84a', '#ff9ec7', '#9fd4ff'][k % 3] });
+            this.fx.push({ k: 'star', x: ev.x, y: ev.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, d: 0.9, r: 7 });
           }
           this.fx.push({ k: 'ring', x: ev.x, y: ev.y, t: 0, d: 0.8, r: 160, col: '#ffd84a' });
           break;
@@ -167,7 +143,7 @@ export class Renderer {
           this.fx.push({ k: 'ring', x: ev.x, y: ev.y, t: 0, d: 0.7, r: 220, col: '#ffffff' });
           break;
         case 'coin':
-          this.fx.push({ k: 'star', x: ev.x, y: ev.y, vx: 0, vy: -40, t: 0, d: 0.4, r: 4, col: '#ffd84a' });
+          this.fx.push({ k: 'sprite', sp: this.S.item.coin, x: ev.x, y: ev.y, vx: 0, vy: -50, t: 0, d: 0.4, r: 7 });
           break;
         default:
           break;
@@ -203,7 +179,7 @@ export class Renderer {
     const top = cy - vh / 2;
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = this.stage.colors.base;
+    ctx.fillStyle = this.stage.base;
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     ctx.setTransform(this.scale, 0, 0, this.scale, -left * this.scale, -top * this.scale);
 
@@ -215,18 +191,16 @@ export class Renderer {
     for (let i = 0; i < g.gems.length; i++) {
       const gm = g.gems[i];
       if (!inView(gm.x, gm.y, 20)) continue;
-      const sp = S.gem[gm.v < 3 ? 0 : gm.v < 10 ? 1 : 2];
-      const bob = Math.sin(T * 5 + gm.ph) * 1.5;
-      ctx.drawImage(sp.c, gm.x - sp.w / 2, gm.y - sp.h / 2 + bob, sp.w, sp.h);
+      const sp = S.item[gm.v < 3 ? 'gem0' : gm.v < 10 ? 'gem1' : 'gem2'];
+      ctx.drawImage(sp.c, gm.x - sp.w / 2, gm.y - sp.h / 2 + Math.sin(T * 5 + gm.ph) * 1.5, sp.w, sp.h);
     }
     for (let i = 0; i < g.pickups.length; i++) {
-      const k2 = g.pickups[i];
-      if (!inView(k2.x, k2.y, 30)) continue;
-      const sp = S.pickup[k2.kind];
-      const bob = Math.sin(T * 4 + k2.ph) * 2;
-      const sc = k2.kind === 'chest' ? 1.1 : 0.9;
-      this.shadow(k2.x, k2.y + sp.h * 0.35, sp.w * 0.4, 0.15);
-      ctx.drawImage(sp.c, k2.x - (sp.w * sc) / 2, k2.y - (sp.h * sc) / 2 + bob, sp.w * sc, sp.h * sc);
+      const it = g.pickups[i];
+      if (!inView(it.x, it.y, 30)) continue;
+      const sp = S.item[it.kind];
+      const z = it.kind === 'coin' ? 1 : 1 + Math.sin(T * 6 + it.ph) * 0.06; // les objets importants palpitent
+      this.shadow(it.x, it.y + sp.h * 0.45, sp.w * 0.4, 0.18);
+      ctx.drawImage(sp.c, it.x - (sp.w * z) / 2, it.y - (sp.h * z) / 2 + Math.sin(T * 4 + it.ph) * 2, sp.w * z, sp.h * z);
     }
 
     // télégraphes de boss (sous les ennemis)
@@ -239,71 +213,44 @@ export class Renderer {
       const e = g.enemies[i];
       if (!e.dead && inView(e.x, e.y, 70)) list.push(e);
     }
+    for (const d of this.tall) list.push(d);
     list.push(p);
     list.sort((a, b) => a.y - b.y);
     for (let i = 0; i < list.length; i++) {
       const e = list[i];
-      if (e === p) this.drawPlayer(g, T);
+      if (e.sp) this.drawDeco(e, p);
+      else if (e === p) this.drawPlayer(g, T);
       else this.drawEnemy(e, T);
     }
 
-    // armes : perles d'orbite, projectiles
+    // armes : perles d'orbite, projectiles (images avec traînée, orientées dans le sens du mouvement)
     for (const w of p.weapons) {
-      if (w.id === 'orbit') {
-        for (let i = 0; i < w.pearls.length; i++) {
-          const pr = w.pearls[i];
-          ctx.beginPath();
-          const evo = w.level > 6;
-          const R = evo ? 10 : 8;
-          ctx.arc(pr.x, pr.y + 1.5, R, 0, 7);
-          ctx.fillStyle = 'rgba(0,0,0,.12)';
-          ctx.fill();
-          ctx.beginPath();
-          ctx.arc(pr.x, pr.y, R, 0, 7);
-          ctx.fillStyle = evo ? '#9a6bff' : '#7a4a35';
-          ctx.fill();
-          ctx.lineWidth = 2;
-          ctx.strokeStyle = OL;
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.arc(pr.x - 2.5, pr.y - 2.8, 2.2, 0, 7);
-          ctx.fillStyle = 'rgba(255,255,255,.7)';
-          ctx.fill();
-        }
-      }
+      if (w.id !== 'orbit') continue;
+      const sp = w.level > 6 ? S.shot.pearl_evo : S.shot.pearl;
+      for (const pr of w.pearls) this.drawShot(sp, pr.x, pr.y, Math.atan2(pr.y - p.y, pr.x - p.x) + Math.PI / 2);
     }
     for (let i = 0; i < g.shots.length; i++) {
       const s = g.shots[i];
-      if (s.kind === 'bolt') {
-        ctx.save();
-        ctx.translate(s.x, s.y);
-        ctx.rotate(T * 9);
-        const z = s.evo ? 15 : 10;
-        ctx.drawImage(S.shot.bolt.c, -z, -z, z * 2, z * 2);
-        ctx.restore();
-      } else if (s.kind === 'leaf') {
-        ctx.save();
-        ctx.translate(s.x, s.y);
-        ctx.rotate(s.spin);
-        const z = s.evo ? 17 : 12;
-        ctx.drawImage(S.shot.leaf.c, -z, -z, z * 2, z * 2);
-        ctx.restore();
-      } else if (s.kind === 'bomb') {
+      if (s.kind === 'bolt') this.drawShot(s.evo ? S.shot.star_evo : S.shot.star, s.x, s.y, Math.atan2(s.vy, s.vx));
+      else if (s.kind === 'leaf') {
+        const a = s.out ? Math.atan2(s.vy, s.vx) : Math.atan2(p.y - s.y, p.x - s.x);
+        this.drawShot(s.evo ? S.shot.leaf_evo : S.shot.leaf, s.x, s.y, a + Math.sin(s.spin) * 0.5);
+      } else {
         this.shadow(s.x, s.y + 4, 8, 0.2);
         ctx.beginPath();
         ctx.arc(s.tx, s.ty, s.radius, 0, 7);
-        ctx.strokeStyle = 'rgba(255,120,80,.4)';
+        ctx.strokeStyle = 'rgba(255,120,80,.45)';
         ctx.lineWidth = 2;
         ctx.setLineDash([6, 5]);
         ctx.stroke();
         ctx.setLineDash([]);
-        ctx.drawImage(S.shot.bomb.c, s.x - 12, s.y - s.h - 16, 24, 28);
+        if (s.evo) this.drawShot(S.shot.bomb_evo, s.x, s.y - s.h, Math.atan2(s.ty - s.sy - Math.cos((s.t / s.dur) * Math.PI) * 60, s.tx - s.sx));
+        else this.drawShot(S.shot.bomb, s.x, s.y - s.h - 4, s.t * 7);
       }
     }
     for (let i = 0; i < g.eshots.length; i++) {
       const s = g.eshots[i];
-      const sp = S.shot.spit;
-      ctx.drawImage(sp.c, s.x - s.r * 1.5, s.y - s.r * 1.5, s.r * 3, s.r * 3);
+      this.drawShot(S.shot.spit, s.x, s.y, Math.atan2(s.vy, s.vx), s.r / 5);
     }
 
     // effets
@@ -313,32 +260,50 @@ export class Renderer {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
+  /** Projectile orienté : l'image regarde vers la droite, son point d'ancrage est le centre du projectile. */
+  drawShot(sp, x, y, a, z = 1) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(a);
+    if (Math.cos(a) < 0) ctx.scale(1, -1); // garde la lumière en haut
+    ctx.drawImage(sp.c, -sp.w * sp.head * z, (-sp.h / 2) * z, sp.w * z, sp.h * z);
+    ctx.restore();
+  }
+
+  /** Sol et flaques ; les décors hauts sont rangés dans this.tall pour être triés avec les personnages. */
   drawGround(left, top, vw, vh) {
     const ctx = this.ctx;
-    const S = this.S;
-    // sol
-    if (this.pattern) {
-      ctx.fillStyle = this.pattern;
-      ctx.fillRect(left - 2, top - 2, vw + 4, vh + 4);
-    }
-    // décors
-    const decos = S.deco[this.stageId];
-    const CELL = 120;
-    const x0 = Math.floor(left / CELL) - 1;
+    ctx.fillStyle = this.pattern;
+    ctx.fillRect(left - 2, top - 2, vw + 4, vh + 4);
+    const decos = this.S.deco[this.stageId];
+    const tall = this.tall || (this.tall = []);
+    tall.length = 0;
     const x1 = Math.floor((left + vw) / CELL) + 1;
-    const y0 = Math.floor(top / CELL) - 1;
     const y1 = Math.floor((top + vh) / CELL) + 1;
-    for (let gx = x0; gx <= x1; gx++) {
-      for (let gy = y0; gy <= y1; gy++) {
+    for (let gx = Math.floor(left / CELL) - 1; gx <= x1; gx++) {
+      for (let gy = Math.floor(top / CELL) - 1; gy <= y1; gy++) {
         const h = hash2(gx, gy, this.seed);
         if (h % 100 > 42) continue;
-        const d = decos[(h >>> 8) % decos.length];
-        const dx = gx * CELL + (h % 83) + 10;
-        const dy = gy * CELL + ((h >>> 5) % 79) + 10;
-        ctx.drawImage(d.c, dx, dy, d.w, d.h);
+        const sp = decos[(h >>> 8) % decos.length];
+        const x = gx * CELL + (h % 83) + 18;
+        const y = gy * CELL + ((h >>> 5) % 79) + 20;
+        if (sp.flat) ctx.drawImage(sp.c, x - sp.w / 2, y - sp.h / 2, sp.w, sp.h);
+        else {
+          this.shadow(x, y, sp.w * 0.42, 0.16);
+          tall.push({ sp, x, y: y - 12 }); // y = ligne de tri : un personnage placé plus bas passe devant
+        }
       }
     }
+  }
 
+  drawDeco(d, p) {
+    const ctx = this.ctx;
+    const { sp } = d;
+    // transparent quand le héros passe derrière
+    if (p && p.y < d.y && p.y > d.y - sp.h - 10 && Math.abs(p.x - d.x) < sp.w / 2 + 12) ctx.globalAlpha = 0.5;
+    ctx.drawImage(sp.c, d.x - sp.w / 2, d.y + 15 - sp.h, sp.w, sp.h);
+    ctx.globalAlpha = 1;
   }
 
   /** Fond animé du menu : le décor défile doucement, sans entités. */
@@ -352,10 +317,11 @@ export class Renderer {
     const left = this.cam.x - vw / 2;
     const top = this.cam.y - vh / 2;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = this.stage.colors.base;
+    ctx.fillStyle = this.stage.base;
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     ctx.setTransform(this.scale, 0, 0, this.scale, -left * this.scale, -top * this.scale);
     this.drawGround(left, top, vw, vh);
+    for (const d of this.tall) this.drawDeco(d);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 
@@ -367,57 +333,91 @@ export class Renderer {
     ctx.fill();
   }
 
+  /** Ennemi animé à partir d'une seule image : marche, saut de gelée, roulade ou vol, plus recul à l'impact. */
   drawEnemy(e, T) {
     const ctx = this.ctx;
-    const S = this.S;
-    let sp;
-    let s;
-    if (e.boss) {
-      sp = S.boss[e.id];
-      s = e.r / (ENEMIES[e.bossDef.base].r * 3.4);
-    } else {
-      sp = S.enemy[e.def.sprite || e.def.id];
-      s = e.r / e.def.r;
-    }
-    const wob = Math.sin(T * (e.boss ? 5 : 9) + e.ph);
+    const attacking = e.boss && e.pose > 0;
+    const sp = e.boss ? (attacking ? this.S.boss[e.id].atk : this.S.boss[e.id].idle) : this.S.enemy[e.id];
+    const s = e.elite ? 1.45 : 1;
     const w = sp.w * s;
     const h = sp.h * s;
-    this.shadow(e.x, e.y + e.r * 0.8, e.r * 0.95, 0.2);
+    const ph = T * (e.boss ? 5 : 8) + e.ph;
+    let lift = 0;
+    let rot = 0;
+    let sx = 1;
+    let sy = 1;
+    const charging = e.def.beh === 'charge' && e.st === 2;
+    switch (e.boss ? 'walk' : e.def.gait) {
+      case 'hop': {
+        const a = Math.abs(Math.sin(ph * 0.55));
+        lift = a * e.r * 0.55;
+        sy = 0.86 + a * 0.22;
+        sx = 1.12 - a * 0.18;
+        break;
+      }
+      case 'fly':
+        lift = e.r * 0.9 + Math.sin(ph) * 3;
+        sy = 1 + Math.sin(T * 17 + e.ph) * 0.13; // battement d'ailes
+        rot = Math.sin(ph * 0.5) * 0.1;
+        break;
+      case 'roll':
+        if (charging) rot = T * 15;
+        else rot = Math.sin(ph * 0.6) * 0.22;
+        break;
+      default: // pas de côté : le corps se balance d'un pied sur l'autre
+        rot = Math.sin(ph) * (e.boss ? 0.045 : 0.1);
+        lift = Math.abs(Math.cos(ph)) * e.r * (e.boss ? 0.08 : 0.16);
+        sy = 1 - Math.abs(Math.sin(ph)) * 0.04;
+    }
+    if (attacking) {
+      const k = 1 + Math.abs(Math.sin(T * 9)) * 0.07;
+      sx *= k;
+      sy *= k;
+    }
+    if (e.dashSt === 1 || (e.st === 1 && e.def.beh === 'charge')) sx *= 1 + (Math.random() - 0.5) * 0.12; // prend son élan
+    if (e.dashSt === 2 || (charging && e.def.gait !== 'roll')) rot += 0.22;
+    const foot = e.r * 0.95;
+    this.shadow(e.x, e.y + foot, w * 0.36, 0.22);
     ctx.save();
-    ctx.translate(e.x, e.y + (e.boss ? e.r * 0.15 : 0));
-    const flip = e.fx < 0 ? -1 : 1;
-    ctx.scale(flip * (1 + wob * 0.05), 1 - wob * 0.05);
-    if (e.def.beh === 'fly') ctx.rotate(Math.sin(T * 12 + e.ph) * 0.12);
-    if (e.st === 1 && e.def.beh === 'charge') ctx.translate((Math.random() - 0.5) * 2, 0);
-    const dy = -h * 0.5 - (e.def.beh === 'fly' ? 6 : 0);
-    ctx.drawImage(sp.c, -w / 2, dy, w, h);
+    const cy = e.y + foot - h / 2 - lift;
+    ctx.translate(e.x, cy);
+    ctx.scale(e.fx < 0 ? -1 : 1, 1);
+    // recul : l'ennemi bascule en arrière quand il est touché
+    rot -= Math.min(0.35, Math.hypot(e.kx, e.ky) / 420);
+    ctx.rotate(rot);
+    ctx.translate(0, h / 2);
+    ctx.scale(sx, sy);
+    ctx.drawImage(sp.c, -w / 2, -h, w, h);
     if (e.flash > 0) {
-      ctx.globalAlpha = 0.85;
-      ctx.drawImage(whiteOf(sp), -w / 2, dy, w, h);
+      ctx.globalAlpha = e.boss ? 0.45 : 0.8;
+      ctx.drawImage(whiteOf(sp), -w / 2, -h, w, h);
       ctx.globalAlpha = 1;
     }
     ctx.restore();
-    if (e.elite && !e.boss) {
+    if (e.elite) {
       ctx.beginPath();
-      ctx.arc(e.x, e.y, e.r + 4 + Math.sin(T * 6) * 1.2, 0, 7);
-      ctx.strokeStyle = 'rgba(255,214,74,.85)';
-      ctx.lineWidth = 2.2;
+      ctx.ellipse(e.x, e.y + foot, w * 0.46 + Math.sin(T * 6), w * 0.2, 0, 0, 7);
+      ctx.strokeStyle = 'rgba(255,214,74,.95)';
+      ctx.lineWidth = 3;
       ctx.stroke();
     }
     if (e.def.beh === 'charge' && e.st === 1) {
-      ctx.fillStyle = '#ff4f6d';
-      ctx.font = `800 16px ${FONT}`;
+      ctx.font = `800 20px ${FONT}`;
       ctx.textAlign = 'center';
-      ctx.fillText('!', e.x, e.y - e.r - 8);
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = OL;
+      ctx.strokeText('!', e.x, cy - h / 2 - 4);
+      ctx.fillStyle = '#ff4f6d';
+      ctx.fillText('!', e.x, cy - h / 2 - 4);
     }
   }
 
   /** Héros illustré : cycle de course ou de repos, rebond, inclinaison et élan à l'attaque. */
-  drawHeroArt(g, T, img) {
+  drawPlayer(g, T) {
     const ctx = this.ctx;
     const p = g.p;
     this.baked = this.baked || {};
-    const A = this.baked[g.heroId] || (this.baked[g.heroId] = bakeHero(img, LEG_H[g.heroId]));
+    const A = this.baked[g.heroId] || (this.baked[g.heroId] = bakeHero(image(`hero/${g.heroId}`), LEG_H[g.heroId]));
     const moving = p.moving > 0.1;
     this.runK = (this.runK || 0) + ((moving ? 1 : 0) - (this.runK || 0)) * 0.25;
     const cyc = moving ? T * 2.6 : T * 0.75; // cycles par seconde
@@ -439,33 +439,7 @@ export class Renderer {
     const h = A.H * HERO_SIZE;
     ctx.drawImage((moving ? A.run : A.idle)[f], -w / 2, -h + A.pad * HERO_SIZE, w, h);
     ctx.restore();
-  }
-
-  drawPlayer(g, T) {
-    const p = g.p;
-    const art = heroSprite(g.heroId);
-    if (art) this.drawHeroArt(g, T, art);
-    else this.drawHeroCode(g, T);
-    this.drawPlayerHp(p, art ? 26 : 22);
-  }
-
-  drawHeroCode(g, T) {
-    const ctx = this.ctx;
-    const p = g.p;
-    const sp = this.S.hero[g.heroId];
-    const s = 0.82;
-    const w = sp.w * s;
-    const h = sp.h * s;
-    const moving = p.moving > 0.1;
-    const bob = moving ? Math.abs(Math.sin(T * 14)) * 3 : Math.sin(T * 3) * 0.8;
-    this.shadow(p.x, p.y + 14, 12, 0.25);
-    ctx.save();
-    ctx.translate(p.x, p.y + 17 - bob);
-    if (moving) ctx.rotate(Math.sin(T * 14) * 0.07);
-    if (p.hitCd > 0.15 || p.inv > 0) ctx.globalAlpha = Math.sin(T * 60) > 0 ? 0.5 : 1;
-    ctx.scale(p.face, 1);
-    ctx.drawImage(sp.c, -w / 2, -h, w, h);
-    ctx.restore();
+    this.drawPlayerHp(p, 26);
   }
 
   /** Barre de PV sous les pieds. */
@@ -550,12 +524,35 @@ export class Renderer {
           ctx.stroke();
           ctx.globalAlpha = 1;
           break;
-        case 'pop':
-          ctx.globalAlpha = (1 - k) * 0.7;
-          ctx.beginPath();
-          ctx.arc(f.x, f.y, f.r * (0.5 + k * 0.7), 0, 7);
-          ctx.fillStyle = f.col;
-          ctx.fill();
+        case 'squash': {
+          const { sp } = f;
+          const w = sp.w * f.s * (1 + k * 0.5);
+          const h = sp.h * f.s * (1 - k * 0.85);
+          ctx.globalAlpha = 1 - k * k;
+          ctx.save();
+          ctx.translate(f.x, f.y + f.r * 0.95);
+          ctx.scale(f.face, 1);
+          ctx.drawImage(sp.c, -w / 2, -h, w, h);
+          ctx.restore();
+          ctx.globalAlpha = 1;
+          break;
+        }
+        case 'boom': {
+          const { c } = this.S.shot.boom;
+          const z = f.r * (0.45 + 0.65 * Math.sqrt(k));
+          ctx.globalAlpha = Math.min(0.85, (1 - k) * 1.3);
+          ctx.save();
+          ctx.translate(f.x, f.y);
+          ctx.rotate(f.a);
+          ctx.drawImage(c, -z, -z, z * 2, z * 2);
+          ctx.restore();
+          ctx.globalAlpha = 1;
+          break;
+        }
+        case 'sprite':
+          f.y += f.vy * dt;
+          ctx.globalAlpha = 1 - k * k;
+          ctx.drawImage(f.sp.c, f.x - f.r, f.y - f.r, f.r * 2, f.r * 2);
           ctx.globalAlpha = 1;
           break;
         case 'ring':
@@ -573,57 +570,39 @@ export class Renderer {
           f.vx *= 0.94;
           f.vy *= 0.94;
           ctx.globalAlpha = 1 - k;
+          this.drawShot(this.S.shot.star, f.x, f.y, Math.atan2(f.vy, f.vx), f.r / 7);
+          ctx.globalAlpha = 1;
+          break;
+        case 'slash': {
+          // croissant : son bord bombé (à gauche sur l'image) balaie l'arc touché par le coup
+          const { c, w, h } = this.S.shot.slash;
+          const H = f.range * 2 * Math.min(1, Math.sin(Math.min(f.arc, Math.PI) / 2));
+          const W = (w / h) * H;
+          ctx.globalAlpha = Math.min(0.8, (1 - k) * 1.5);
           ctx.save();
           ctx.translate(f.x, f.y);
-          ctx.rotate(f.t * 8);
-          ctx.beginPath();
-          for (let q = 0; q < 8; q++) {
-            const r = q % 2 ? f.r * 0.45 : f.r;
-            const a = (q * Math.PI) / 4;
-            if (q) ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-            else ctx.moveTo(r, 0);
-          }
-          ctx.closePath();
-          ctx.fillStyle = f.col;
-          ctx.fill();
-          ctx.lineWidth = 1.2;
-          ctx.strokeStyle = OL;
-          ctx.stroke();
+          ctx.rotate(f.ang + Math.PI + (k - 0.5) * f.arc * 0.35);
+          ctx.drawImage(c, -f.range * (0.92 + 0.12 * k), -H / 2, W, H);
           ctx.restore();
           ctx.globalAlpha = 1;
           break;
-        case 'slash':
-          ctx.globalAlpha = (1 - k) * 0.9;
-          ctx.beginPath();
-          ctx.arc(f.x, f.y, f.range * (0.7 + 0.3 * k), f.ang - f.arc / 2, f.ang + f.arc / 2);
-          ctx.lineWidth = 12 * (1 - k) + 2;
-          ctx.strokeStyle = '#ffd1e8';
-          ctx.stroke();
-          ctx.lineWidth = 4 * (1 - k);
-          ctx.strokeStyle = '#fff';
-          ctx.stroke();
-          ctx.globalAlpha = 1;
-          break;
+        }
         case 'zap': {
-          ctx.globalAlpha = 1 - k;
-          ctx.beginPath();
-          for (let q = 0; q < f.pts.length; q++) {
-            const pt = f.pts[q];
-            if (q === 0) ctx.moveTo(pt.x, pt.y);
-            else {
-              const pv = f.pts[q - 1];
-              const mx = (pt.x + pv.x) / 2 + (Math.random() - 0.5) * 12;
-              const my = (pt.y + pv.y) / 2 + (Math.random() - 0.5) * 12;
-              ctx.lineTo(mx, my);
-              ctx.lineTo(pt.x, pt.y);
-            }
+          // un éclair illustré tendu entre chaque cible
+          const { c } = this.S.shot.bolt;
+          ctx.globalAlpha = Math.min(1, (1 - k) * 1.6);
+          for (let q = 1; q < f.pts.length; q++) {
+            const a = f.pts[q - 1];
+            const b = f.pts[q];
+            const len = Math.hypot(b.x - a.x, b.y - a.y);
+            ctx.save();
+            ctx.translate(a.x, a.y);
+            ctx.rotate(Math.atan2(b.y - a.y, b.x - a.x));
+            ctx.scale(1, q % 2 ? 1 : -1);
+            const t = 9 + Math.min(7, len * 0.06);
+            ctx.drawImage(c, -6, -t, len + 12, t * 2);
+            ctx.restore();
           }
-          ctx.lineWidth = 5;
-          ctx.strokeStyle = '#ffe14d';
-          ctx.stroke();
-          ctx.lineWidth = 2;
-          ctx.strokeStyle = '#fff';
-          ctx.stroke();
           ctx.globalAlpha = 1;
           break;
         }
