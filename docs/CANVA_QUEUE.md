@@ -1,6 +1,6 @@
 # File des illustrations Canva (remplace ART_LIST.md)
 
-Statut : FILE LANCÉE le 23 déc. 2026 à 00 h 30, accord de l'utilisateur pour toute la nuit, sans redemander. Prompts : docs/CANVA_PROMPTS.md.
+Statut : FILE TERMINÉE le 23 déc. 2026 (P01 à P30 générées). À FAIRE : l'utilisateur télécharge les images dans son dossier, puis découpe et intégration complète.
 Échecs « cooling down » d'affilée : 0.
 Images déposées par lui dans C:\Users\PC_Gamer\Downloads\RPG\MochiMayhem (P01 = V1.jpg). Découpe : scripts/art/cut.py.
 
