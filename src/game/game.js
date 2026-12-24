@@ -10,7 +10,7 @@ import { RULES } from '../data/daily.js';
 import { updateWeapon, makeWeapon, refreshWeaponStats } from './arsenal.js';
 import { updateEnemy, updateBoss } from './enemyAI.js';
 
-export const XP_NEED = (level) => Math.round(4 + 2.2 * level + 0.1 * level * level + 0.006 * level ** 3);
+export const XP_NEED = (level) => (level === 1 ? 4 : 0) || Math.round(4 + 2.2 * level + 0.1 * level * level + 0.006 * level ** 3);
 
 export class Game {
   /**
@@ -81,6 +81,10 @@ export class Game {
     this.eventIdx = 0;
     this.shake = 0;
     this.stats = {};
+    this.dmgBy = {}; // dégâts infligés par arme
+    this.src = null; // arme en train de frapper
+    this.chests = 0;
+    this.seen = o.seenBosses || []; // boss déjà rencontrés : entrée en scène plus courte
 
     const heroBase = HERO_BASE;
     this.p = {
@@ -91,6 +95,7 @@ export class Game {
     this.addWeapon(this.hero.start).level = this.hero.startLevel || 1;
     this.recompute(true);
     this.p.hp = this.p.maxHp;
+    this.opened = false;
   }
 
   // ---------------------------------------------------------------- utilitaires
@@ -237,7 +242,13 @@ export class Game {
       if (e.boss) updateBoss(this, e, dt);
       else updateEnemy(this, e, dt);
     }
-    for (let i = 0; i < p.weapons.length; i++) updateWeapon(this, p.weapons[i], dt);
+    for (let i = 0; i < p.weapons.length; i++) {
+      const w = p.weapons[i];
+      const n = this.shots.length;
+      this.src = w.id;
+      updateWeapon(this, w, dt);
+      for (let k = n; k < this.shots.length; k++) this.shots[k].src = w.id;
+    }
     this.updateShots(dt);
     this.updateEnemyShots(dt);
     this.updateHazards(dt);
@@ -267,6 +278,15 @@ export class Game {
 
   updateSpawns(dt) {
     const st = this.stage;
+    if (!this.opened) {
+      // premières cibles juste au bord de l'écran : l'action démarre tout de suite
+      this.opened = true;
+      const id = Object.keys(this.currentPool())[0];
+      for (let i = 0; i < 6; i++) {
+        const s = i % 2 ? 1 : -1;
+        this.spawnEnemy(id, this.p.x + s * (this.view.w / 2 + 18 + i * 12), this.p.y + this.rand(-150, 150));
+      }
+    }
     // évènements chronométrés
     while (this.eventIdx < this.waveEvents.length && this.t >= this.waveEvents[this.eventIdx].t) {
       const ev = this.waveEvents[this.eventIdx++];
@@ -373,8 +393,10 @@ export class Game {
     };
     this.enemies.push(e);
     this.boss = e;
-    this.emit('boss', { id: b.id, name: def.name, final: e.final });
-    if (this.fxOn) this.intro = { t: 0, d: 1.9, e };
+    const d = this.seen.includes(b.id) ? 1.15 : 1.9;
+    if (!this.seen.includes(b.id)) this.seen = this.seen.concat(b.id);
+    this.emit('boss', { id: b.id, name: def.name, final: e.final, d });
+    if (this.fxOn) this.intro = { t: 0, d, e };
     this.shake = 6;
   }
 
@@ -389,6 +411,7 @@ export class Game {
     }
     // un boss s'épuise après 40 s de combat : évite les fins de partie interminables
     if (e.boss) dmg *= 1 + Math.max(0, this.t - e.born - 40) / 20;
+    if (this.src) this.dmgBy[this.src] = (this.dmgBy[this.src] || 0) + Math.min(dmg, e.hp);
     e.hp -= dmg;
     e.flash = 0.1;
     if (kb && !e.boss) {
@@ -521,6 +544,7 @@ export class Game {
     for (let i = 0; i < this.shots.length; i++) {
       const s = this.shots[i];
       if (s.dead) continue;
+      this.src = s.src;
       if (s.kind === 'bolt') {
         s.life -= dt;
         if (s.life <= 0) {
@@ -739,6 +763,7 @@ export class Game {
       this.emit('magnet', { x: p.x, y: p.y });
     } else if (k.kind === 'chest') {
       this.pendingChests++;
+      this.chests++;
       if (this.rng() < (k.v > 1 ? 0.5 : 0.22)) this.luckyChests = (this.luckyChests || 0) + 1; // coffre chanceux : les 3 améliorations d'un coup
       this.emit('chest', { x: p.x, y: p.y });
     }
@@ -890,6 +915,8 @@ export class Game {
       coinsPicked: this.coins,
       gems: this.gemsCollected,
       bosses: this.bossKills,
+      chests: this.chests,
+      dmgBy: this.dmgBy,
       won: this.state === 'won',
       weapons: this.p.weapons.map((w) => w.id),
       revives: this.revivesUsed,

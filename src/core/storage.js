@@ -15,7 +15,7 @@ export function defaultSave() {
     selStage: 'meadow',
     selTier: 1,
     stats: { runs: 0, kills: 0, wins: 0, bosses: 0, playTime: 0, maxLevel: 0, coinsEarned: 0, gems: 0, revives: 0, rerolls: 0, doubled: 0 },
-    settings: { sound: true, music: true, vibrate: true, sens: 3, lang: null },
+    settings: { sound: true, music: true, vibrate: true, shake: true, numbers: true, sens: 3, lang: null },
     daily: { date: '', missions: [] },
     login: { date: '', streak: 0, claimed: false },
     achievements: {},
@@ -23,6 +23,7 @@ export function defaultSave() {
     ads: { runsSinceInter: 0, totalRuns: 0, lastInterAt: 0, bonusDate: '', bonusCount: 0 },
     consent: { done: false },
     tutorialDone: false,
+    seenBosses: [],
   };
 }
 

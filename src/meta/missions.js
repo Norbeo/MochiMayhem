@@ -10,6 +10,7 @@ const POOL = [
   { id: 'time', metric: 'time', tiers: [[180, 60], [240, 90], [300, 130]] },
   { id: 'bosses', metric: 'bosses', tiers: [[1, 70], [2, 100], [3, 140]] },
   { id: 'gems', metric: 'gems', tiers: [[120, 60], [220, 90], [350, 130]] },
+  { id: 'chests', metric: 'chests', tiers: [[2, 60], [4, 90], [6, 130]] },
   { id: 'runs', metric: 'runs', tiers: [[2, 50], [3, 70], [5, 110]] },
   { id: 'wins', metric: 'wins', tiers: [[1, 100], [1, 100], [2, 160]] },
   { id: 'coins', metric: 'coins', tiers: [[25, 60], [45, 90], [70, 130]] },
@@ -46,6 +47,7 @@ export function updateMissions(save, summary) {
       case 'level': m.progress = Math.max(m.progress, summary.level); break;
       case 'time': m.progress = Math.max(m.progress, Math.floor(summary.time)); break;
       case 'bosses': m.progress += summary.bosses; break;
+      case 'chests': m.progress += summary.chests; break;
       case 'gems': m.progress += summary.gems; break;
       case 'runs': m.progress += 1; break;
       case 'wins': m.progress += summary.won ? 1 : 0; break;

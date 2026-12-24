@@ -3,7 +3,7 @@ import './style.css';
 import { app } from './app.js';
 import { CONFIG } from './config.js';
 import { loadSave, persist, persistNow, todayStr } from './core/storage.js';
-import { t, setLang, detectLang } from './core/i18n.js';
+import { t, setLang, detectLang, tn } from './core/i18n.js';
 import { unlockAudio, setAudioPrefs, startMusic, stopMusic, sfx, vibrate, suspendAudio } from './core/audio.js';
 import { Input } from './core/input.js';
 import { Game } from './game/game.js';
@@ -68,6 +68,7 @@ function startRun(mode) {
   };
   const g = new Game({
     ...setup,
+    seenBosses: save.seenBosses,
     seed: (Math.random() * 1e9) | 0,
     vip: hasVip(),
     fx: true,
@@ -87,11 +88,28 @@ function startRun(mode) {
   if (daily) banner(t('rule.' + daily.rule));
   else if (endless) banner(t('tier.4'));
   if (!save.tutorialDone) {
-    showTutorial(true);
-    setTimeout(() => showTutorial(false), 4500);
+    app.tuto = { step: 'move', since: 0 };
+    showTutorial('move');
     save.tutorialDone = true;
     persist();
-  } else showTutorial(false);
+  } else {
+    app.tuto = null;
+    showTutorial(false);
+  }
+}
+
+/** Première partie : trois conseils courts, chacun affiché quand il devient utile. */
+function updateTutorial(g, dt) {
+  const T = app.tuto;
+  T.since += dt;
+  const next = (step) => {
+    app.tuto = step ? { step, since: 0 } : null;
+    showTutorial(step || false);
+  };
+  if (g.p.level > 1) next(null);
+  else if (T.step === 'move' && g.p.moving > 0.1 && T.since > 1.2) next('auto');
+  else if (T.step === 'auto' && T.since > 2.6 && g.gems.length + g.gemsCollected > 0) next('gems');
+  else if (T.step === 'gems' && T.since > 6) next(null);
 }
 
 function goHome() {
@@ -123,6 +141,7 @@ function finishRun(g) {
   const rw = runReward(summary, save, vip);
   const coins = rw.base + rw.vipBonus;
   applyRun(save, summary, coins + rw.first);
+  save.seenBosses = g.seen;
   const hero = gainHeroXp(save, summary);
   save.stats.revives += g.revivesUsed;
   save.stats.rerolls += g.rerollsUsed;
@@ -247,12 +266,12 @@ function onGameEvent(ev) {
       break;
     case 'evolve':
       sfx('evolve');
-      banner(t('evo.done', { n: WEAPONS[ev.id].evo.name }), artURL(`icon/w_${ev.id}_evo`));
+      banner(t('evo.done', { n: tn(WEAPONS[ev.id].evo.name) }), artURL(`icon/w_${ev.id}_evo`));
       break;
     case 'boss':
       sfx('boss');
       startMusic('boss');
-      bossEntrance(ev.name);
+      bossEntrance(tn(ev.name), ev.d);
       break;
     case 'milestone':
       sfx('coin');
@@ -317,6 +336,8 @@ function frame(ts) {
     r.consume(g, g.events);
     r.render(g, dt);
     updateHud(g);
+    if (app.tuto && !app.paused) updateTutorial(g, dt);
+    if (!app.paused && g.state === 'run' && r.adapt(dt)) g.view = r.view;
   } else {
     r.renderIdle(dt);
   }
@@ -372,6 +393,7 @@ async function boot() {
   const canvas = $('#game');
   app.renderer = new Renderer(canvas, app.sprites);
   app.renderer.onEvent = onGameEvent;
+  app.renderer.opts = save.settings;
   app.renderer.setStage(STAGES[save.selStage]);
   app.input = new Input($('#touch'), $('#joy'), $('#joyKnob'));
   app.input.setSensitivity(save.settings.sens);

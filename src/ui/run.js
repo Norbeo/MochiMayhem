@@ -1,9 +1,10 @@
 // HUD de partie et écrans superposés : choix de niveau, pause, résurrection, résultat.
 import { app } from '../app.js';
 import { $, show, bindActions } from './dom.js';
-import { t, fmtNum, fmtTime } from '../core/i18n.js';
+import { t, fmtNum, fmtTime, tn } from '../core/i18n.js';
 import { CONFIG } from '../config.js';
-import { describeChoice, buildItems } from './describe.js';
+import { EVO_LEVEL } from '../data/weapons.js';
+import { describeChoice, buildItems, weaponIcon } from './describe.js';
 import { hasVip } from '../services/iap.js';
 import { rewardedAvailable } from '../services/ads.js';
 import { ic, COIN, artURL, heroImage } from '../art.js';
@@ -13,6 +14,7 @@ import { nextGoal } from '../meta/progress.js';
 import { heroProgress } from '../meta/heroLevels.js';
 import { sfx } from '../core/audio.js';
 
+let shownAt = 0;
 const cache = {};
 function setText(id, v) {
   if (cache[id] === v) return;
@@ -23,7 +25,9 @@ function setText(id, v) {
 export function initRun() {
   $('#btnPause').addEventListener('click', () => app.actions.pause());
   bindActions($('#overlay'), {
-    choose: (i) => app.actions.choose(+i),
+    choose: (i) => {
+      if (performance.now() - shownAt > 280) app.actions.choose(+i); // évite le choix involontaire quand l'écran surgit sous le doigt
+    },
     reroll: () => app.actions.reroll(),
     sens: (d, b) => {
       changeSens(+d);
@@ -73,7 +77,7 @@ export function updateHud(g) {
       cache.boss = w;
       $('#bossFill').style.width = w;
     }
-    setText('bossName', b.bossDef.name);
+    setText('bossName', tn(b.bossDef.name));
   } else show(bb, false);
 }
 
@@ -97,7 +101,7 @@ export function banner(text, img, small) {
 
 /** Entrée en scène d'un boss : bandes de cinéma et nom en grand, le temps de sa chute. */
 let cineTimer = null;
-export function bossEntrance(name) {
+export function bossEntrance(name, d = 1.9) {
   const el = $('#cine');
   el.innerHTML = `<div class="cine-name"><small>${t('warn.bossIn')}</small><b>${name}</b></div>`;
   el.classList.remove('on');
@@ -105,7 +109,7 @@ export function bossEntrance(name) {
   el.classList.add('on');
   $('#banner').classList.remove('show');
   clearTimeout(cineTimer);
-  cineTimer = setTimeout(() => el.classList.remove('on'), 1900);
+  cineTimer = setTimeout(() => el.classList.remove('on'), d * 1000);
 }
 
 export function hurtFlash() {
@@ -114,10 +118,11 @@ export function hurtFlash() {
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('on')));
 }
 
+/** on : 'move' | 'auto' | 'gems' | false */
 export function showTutorial(on) {
   const el = $('#tutorial');
-  el.textContent = t('tut.move');
-  show(el, on);
+  if (on) el.textContent = t('tut.' + on);
+  show(el, !!on);
 }
 
 const overlay = () => $('#overlay');
@@ -159,7 +164,17 @@ function openChest() {
   }, g.lucky ? 850 : 480);
 }
 
+/** Part de chaque arme dans les dégâts : aide à comprendre ce qui marche. */
+function damageRows(by, evolved) {
+  const list = Object.entries(by).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]);
+  if (!list.length) return '';
+  const total = list.reduce((n, [, v]) => n + v, 0);
+  return `<div class="dmg"><small>${t('res.dmg')}</small>${list.map(([id, v]) => `<div>${weaponIcon(id, evolved.includes(id))}<div class="prog"><i style="width:${(v / list[0][1]) * 100}%"></i></div><b>${Math.round((v / total) * 100)}%</b></div>`).join('')}</div>`;
+}
+const evolvedOf = (g) => g.p.weapons.filter((w) => w.level >= EVO_LEVEL).map((w) => w.id);
+
 export function showLevelUp(g) {
+  shownAt = performance.now();
   const isChest = g.chestPick;
   const { lucky } = g;
   const cards = g.choices.map((c, i) => {
@@ -176,7 +191,7 @@ export function showLevelUp(g) {
 }
 
 export function showPause(g) {
-  overlay().innerHTML = `<div class="panel"><h1>${t('pause.title')}</h1><div class="muted">${t('pause.build')}</div>${buildRow(g)}${sensRow()}
+  overlay().innerHTML = `<div class="panel"><h1>${t('pause.title')}</h1><div class="muted">${t('pause.build')}</div>${buildRow(g)}${damageRows(g.dmgBy, evolvedOf(g))}${sensRow()}
     <div class="btns"><button class="btn" data-act="resume">${t('pause.resume')}</button><button class="btn white sm" data-act="quit">${t('pause.quit')}</button></div></div>`;
   show(overlay(), true);
 }
@@ -207,17 +222,34 @@ export function showResult(r) {
     ${r.first ? `<div class="chip unlock">${firstTxt} +${fmtNum(r.first)} ${COIN}</div>` : ''}
     <div class="hero-xp ${r.hero.to > r.hero.from ? 'up' : ''}"><b>${HEROES[s.heroId].name}</b><span>${t(r.hero.to > r.hero.from ? 'hl.up' : 'hl.lv', { n: hp.level })}</span><div class="prog"><i style="width:${hp.pct}%"></i></div><span>+${r.hero.gain} XP</span></div>
     ${r.unlockedStage ? `<div class="unlock-stage" style="background-image:url('${artURL('stage_' + r.unlockedStage)}')"><b>${t('res.unlock', { n: t('stage.' + r.unlockedStage) })}</b></div>` : ''}
+    ${endless && !r.record ? `<div class="muted">${t('res.best', { t: fmtTime(app.save.stages[s.stageId].endless) })}</div>` : ''}
+    ${damageRows(s.dmgBy, evolvedOf(app.game))}
     ${goalTxt ? `<div class="goal"><div class="prog"><i style="width:${goal.pct}%"></i></div><small>${goalTxt}</small></div>` : ''}
     <div class="btns">
       ${r.canDouble ? `<button class="btn mint" data-act="double" id="btnDouble">${ic('icon/ui_ad')} ${t('res.double')}</button>` : ''}
       <div class="btns h"><button class="btn white" data-act="home">${t('res.home')}</button><button class="btn" data-act="again">${t('res.again')}</button></div>
     </div></div>`;
   show(overlay(), true);
+  countUp($('#resCoins'), r.coins);
+}
+
+/** Compteur de pièces qui défile ; la valeur finale est écrite dès le départ pour les lecteurs d'écran. */
+function countUp(el, total) {
+  const t0 = performance.now();
+  const tick = () => {
+    if (!el.isConnected || el.dataset.done) return;
+    const k = Math.min(1, (performance.now() - t0) / 700);
+    el.innerHTML = `+${fmtNum(total * (1 - (1 - k) ** 3))} ${COIN}`;
+    if (k < 1) requestAnimationFrame(tick);
+  };
+  el.setAttribute('aria-label', `+${total}`);
+  tick();
 }
 
 export function markDoubled(total) {
   const b = $('#btnDouble');
   if (b) b.remove();
   const c = $('#resCoins');
+  if (c) c.dataset.done = 1;
   if (c) c.innerHTML = `+${fmtNum(total)} ${COIN}`;
 }

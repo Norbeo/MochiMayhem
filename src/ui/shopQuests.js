@@ -1,7 +1,7 @@
 // Boutique (achats intégrés + pièces gratuites par pub) et quêtes (connexion, missions, succès).
 import { app } from '../app.js';
 import { toast, modal } from './dom.js';
-import { t, fmtNum } from '../core/i18n.js';
+import { t, fmtNum, tn } from '../core/i18n.js';
 import { persist } from '../core/storage.js';
 import { sfx } from '../core/audio.js';
 import { CONFIG } from '../config.js';
@@ -30,7 +30,7 @@ export function renderShop(save) {
   return `<h2>${t('shop.title')}</h2>
     <div class="card shop-hero"><img class="shop-art" src="${artURL('shop/starter')}" alt=""><h3>${t('shop.starter')}</h3>
       <div class="muted" style="margin:2px 0 6px">${t('shop.starterD', { c: fmtNum(sp.coins) })}</div>
-      <div class="chips"><span class="chip">${COIN} ${fmtNum(sp.coins)}</span><span class="chip"><img class="ic" src="${heroImage(sp.hero)}" alt=""> ${HEROES[sp.hero].name}</span><span class="chip">${weaponIcon(HEROES[sp.hero].start)} ${WEAPONS[HEROES[sp.hero].start].name}</span></div>
+      <div class="chips"><span class="chip">${COIN} ${fmtNum(sp.coins)}</span><span class="chip"><img class="ic" src="${heroImage(sp.hero)}" alt=""> ${HEROES[sp.hero].name}</span><span class="chip">${weaponIcon(HEROES[sp.hero].start)} ${tn(WEAPONS[HEROES[sp.hero].start].name)}</span></div>
       <div style="margin-top:8px;text-align:right">${buyBtn('starter', starter)}</div></div>
     <div class="card shop-vip"><img class="shop-art" src="${artURL('shop/vip')}" alt=""><h3>${t('shop.vip')}</h3>
       <div class="col" style="margin:4px 0 6px">${[1, 2, 3, 4].map((i) => `<div class="perk">${ic('icon/ui_vip')} ${t('shop.vipD' + i)}</div>`).join('')}</div>
@@ -100,8 +100,10 @@ export function renderQuests(save) {
     return `<div class="card m-row"><div class="col"><b>${t('m.' + m.id, { n: fmtNum(m.target) })}</b>
       <div class="prog"><i style="width:${pct}%"></i></div><span class="muted">${fmtNum(Math.min(m.progress, m.target))} / ${fmtNum(m.target)}</span></div>${action}</div>`;
   }).join('');
-  const achv = ACHIEVEMENTS.map((a) => {
-    const st = achievementState(save, a);
+  // à récupérer d'abord, puis les plus avancés ; les succès déjà pris passent à la fin
+  const rank = ({ st }) => (st.claimed ? -1 : st.done ? 2 : st.cur / st.target);
+  const list = ACHIEVEMENTS.map((a) => ({ a, st: achievementState(save, a) })).sort((x, y) => rank(y) - rank(x));
+  const achv = list.map(({ a, st }) => {
     const [title, desc] = t('a.' + a.id).split('|');
     const action = st.claimed ? `<span class="chip" style="background:var(--mint)">✓</span>`
       : st.done ? `<button class="btn gold sm" data-act="ach-claim" data-arg="${a.id}">${COIN} ${a.reward}</button>`

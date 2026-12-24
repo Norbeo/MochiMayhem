@@ -8,8 +8,8 @@ export const HEROES = {
   matcha: { id: 'matcha', name: 'Matcha', start: 'leaf', startLevel: 2, cost: 1900, trait: { area: 0.15 }, share: { area: 0.05 }, traitKey: 'trait.area', traitVal: '+15%' },
   macaron: { id: 'macaron', name: 'Macaron', start: 'bow', startLevel: 2, cost: 3000, trait: { crit: 0.15 }, share: { crit: 0.04 }, traitKey: 'trait.crit', traitVal: '+15%' },
   cocoa: { id: 'cocoa', name: 'Cocoa', start: 'bomb', startLevel: 2, cost: 4200, trait: { dmg: 0.15 }, share: { dmg: 0.06 }, traitKey: 'trait.dmg', traitVal: '+15%' },
-  dango: { id: 'dango', name: 'Dango', start: 'spear', startLevel: 3, cost: 5600, trait: { cd: 0.12 }, share: { cd: 0.04 }, traitKey: 'trait.cd', traitVal: '-12%' },
-  sundae: { id: 'sundae', name: 'Sundae', start: 'zap', startLevel: 2, cost: 7500, trait: { regen: 1.2 }, share: { regen: 0.5 }, traitKey: 'trait.regen', traitVal: '+1.2/s' },
+  dango: { id: 'dango', name: 'Dango', start: 'spear', startLevel: 3, cost: 5000, trait: { cd: 0.12 }, share: { cd: 0.04 }, traitKey: 'trait.cd', traitVal: '-12%' },
+  sundae: { id: 'sundae', name: 'Sundae', start: 'zap', startLevel: 2, cost: 6500, trait: { regen: 1.2 }, share: { regen: 0.5 }, traitKey: 'trait.regen', traitVal: '+1.2/s' },
 };
 
 /** Le héros à qui appartient une arme. */

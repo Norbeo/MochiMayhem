@@ -77,7 +77,7 @@ ok(await p.isVisible('#hud'), 'HUD visible en partie');
 ok(await ev(() => window.__mm.app.game.state === 'run'), 'partie en cours');
 // Niveau supérieur manuel : forcer de l'XP
 await ev(() => { const g = window.__mm.app.game; g.addXp(g.p.xpNeed + 1); });
-await wait(300);
+await wait(600);
 ok(await p.isVisible('#overlay .choice'), 'écran de choix d\'amélioration affiché');
 const nChoices = await p.locator('#overlay .choice').count();
 ok(nChoices === 3, `3 choix proposés (${nChoices})`);
@@ -86,10 +86,10 @@ await wait(150);
 ok(!(await p.isVisible('#overlay')), 'choix validé, jeu repris');
 // Relance via pub (auto-récompense en mode test)
 await ev(() => { const g = window.__mm.app.game; g.addXp(g.p.xpNeed + 1); });
-await wait(300);
+await wait(600);
 const before = await ev(() => window.__mm.app.game.choices.map((c) => c.id + c.level).join());
 await click('#overlay [data-act="reroll"]');
-await wait(300);
+await wait(600);
 ok(await ev(() => window.__mm.app.game.rerollsUsed) === 1, 'relance consommée via pub récompensée');
 await click('#overlay .choice:nth-child(1)');
 await wait(100);
@@ -120,6 +120,7 @@ if (state === 'dead') {
 ok(await p.isVisible('#overlay [data-act="home"]'), 'écran de résultat affiché');
 const coinsBefore = await ev(() => window.__mm.app.save.coins);
 ok(await p.isVisible('#btnDouble'), 'bouton « doubler » proposé');
+await wait(900);
 const gain = await ev(() => +document.querySelector('#resCoins').textContent.replace(/\D/g, ''));
 await ev(() => { const a = window.__mm.app.actions; a.doubleCoins(); a.doubleCoins(); }); // double appui
 await wait(300);
@@ -322,15 +323,38 @@ await ev(() => { const s = window.__mm.app.save; s.selTier = 1; window.__mm.star
 await wait(250);
 ok(await p.isVisible('.chest-scene'), 'le coffre apparaît fermé');
 await p.click('.chest-scene');
-await wait(1000);
+await wait(1500);
 ok(await p.locator('.choice.got').count() === 3, 'coffre chanceux : trois améliorations');
 await click('#overlay .btn[data-act="choose"]');
 await wait(150);
 ok(await ev(() => { const g = window.__mm.app.game; return g.state === 'run' && g.p.weapons.reduce((n, w) => n + w.level, 0) + Object.values(g.p.passives).reduce((a, b) => a + b, 0) >= 4; }), 'tout est pris d\'un coup');
 await ev(() => { window.__mm.app.game.pendingChests = 1; });
-await wait(2000);
+await wait(2300);
 ok(await p.locator('.choice').count() === 3 && !(await p.locator('.choice.got').count()), 'coffre normal : s\'ouvre tout seul, un choix parmi trois');
 await click('.choice');
+
+await ev(() => window.__mm.app.actions.pause());
+await wait(150);
+ok(await p.isVisible('.panel') && !/undefined|NaN/.test(await p.innerText('#overlay')), 'pause lisible');
+await ev(() => window.__mm.app.actions.resume());
+
+console.log('# Options, noms français, petits écrans');
+ok(await ev(() => { const a = window.__mm.app; a.save.settings.numbers = false; const r = a.renderer; r.fx.length = 0; r.consume(a.game, [{ type: 'dmg', x: 0, y: 0, amount: 5 }]); const n = r.fx.length; a.save.settings.numbers = true; return n === 0; }), 'chiffres de dégâts désactivables');
+ok(await ev(async () => { const { setLang, tn, getLang } = await import('/src/core/i18n.js'); const { WEAPONS } = await import('/src/data/weapons.js'); const { PASSIVES } = await import('/src/data/passives.js'); const { BOSSES } = await import('/src/data/enemies.js'); const old = getLang(); setLang('fr'); const miss = [...Object.values(WEAPONS).flatMap((w) => [w.name, w.evo.name]), ...Object.values(PASSIVES).map((x) => x.name), ...Object.values(BOSSES).map((x) => x.name)].filter((n) => tn(n) === n); setLang(old); return miss.length === 0; }), 'tous les noms sont traduits en français');
+for (const [w, h] of [[844, 390], [320, 568], [360, 640]]) {
+  const q = await (await b.newContext({ viewport: { width: w, height: h } })).newPage();
+  await q.goto(URL);
+  await q.waitForSelector('.btn.play');
+  await q.waitForTimeout(300);
+  ok(await q.evaluate(() => {
+    const R = (s) => document.querySelector(s).getBoundingClientRect();
+    const play = R('.btn.play');
+    const logo = [...document.querySelectorAll('.logo span')].map((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); }).filter((r) => r.width);
+    const hit = (a, z) => a.left < z.right - 2 && z.left < a.right - 2 && a.top < z.bottom - 2 && z.top < a.bottom - 2;
+    return play.bottom <= R('#nav').top + 1 && !logo.some((l) => hit(l, R('.daily-btn')) || hit(l, R('.gift-btn')));
+  }), `${w}x${h} : JOUER visible, titre dégagé`);
+  await q.context().close();
+}
 
 console.log('# Attaques des 8 boss');
 for (const id of await ev(async () => Object.keys((await import('/src/data/enemies.js')).BOSSES))) {

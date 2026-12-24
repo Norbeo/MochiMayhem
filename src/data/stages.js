@@ -4,8 +4,8 @@ export const STAGE_ORDER = ['meadow', 'cave', 'frosty', 'volcano'];
 // Difficultés d'un monde : chaque niveau gagné rapporte une gemme et une prime unique, et ouvre le suivant.
 export const TIERS = [
   { hp: 1, dmg: 1, coin: 1, bonus: 100 },
-  { hp: 1.4, dmg: 1.25, coin: 1.5, bonus: 300 },
-  { hp: 1.85, dmg: 1.5, coin: 2.2, bonus: 700 },
+  { hp: 1.55, dmg: 1.3, coin: 1.5, bonus: 300 },
+  { hp: 2.15, dmg: 1.6, coin: 2.2, bonus: 700 },
 ];
 
 export const STAGES = {
@@ -13,7 +13,7 @@ export const STAGES = {
     id: 'meadow', name: 'Candy Meadow',
     base: '#c9f2c7',
     dens0: 5, densK: 0.42, cap: 220,
-    hpK: 1.5, dmgK: 0.8, speedK: 0.25, xpMult: 1, coinMult: 1,
+    hpK: 1.75, dmgK: 0.9, speedK: 0.25, xpMult: 1, coinMult: 1,
     pools: [
       { from: 0, w: { gumdrop: 10 } },
       { from: 25, w: { gumdrop: 8, lemonlet: 4 } },
@@ -40,7 +40,7 @@ export const STAGES = {
     id: 'cave', name: 'Choco Cave',
     base: '#d9b99a',
     dens0: 8, densK: 0.55, cap: 235,
-    hpK: 2.3, dmgK: 1.2, speedK: 0.3, xpMult: 1.12, coinMult: 1.4,
+    hpK: 2.6, dmgK: 1.3, speedK: 0.3, xpMult: 1.12, coinMult: 1.4,
     pools: [
       { from: 0, w: { gumdrop: 6, lemonlet: 4, pickleton: 3 } },
       { from: 30, w: { gumdrop: 4, lemonlet: 4, pickleton: 3, bat: 3, cupcake: 2 } },
@@ -65,7 +65,7 @@ export const STAGES = {
     id: 'frosty', name: 'Frosty Fizz',
     base: '#d6ecff',
     dens0: 7, densK: 0.62, cap: 250,
-    hpK: 2.6, dmgK: 1.05, speedK: 0.35, xpMult: 1.2, coinMult: 1.9,
+    hpK: 2.45, dmgK: 1.05, speedK: 0.35, xpMult: 1.2, coinMult: 1.9,
     pools: [
       { from: 0, w: { lemonlet: 5, bat: 4, cupcake: 3, pickleton: 3 } },
       { from: 40, w: { lemonlet: 3, bat: 4, cupcake: 3, pickleton: 3, donut: 3, jelly: 3 } },
@@ -90,7 +90,7 @@ export const STAGES = {
     id: 'volcano', name: 'Caramel Volcano',
     base: '#b89a96',
     dens0: 11, densK: 0.7, cap: 260,
-    hpK: 3.8, dmgK: 1.6, speedK: 0.35, xpMult: 1.2, coinMult: 2.5,
+    hpK: 4.1, dmgK: 1.7, speedK: 0.35, xpMult: 1.2, coinMult: 2.5,
     pools: [
       { from: 0, w: { chili: 6, ember: 6 } },
       { from: 30, w: { chili: 5, ember: 5, emberBat: 3, walnut: 2 } },

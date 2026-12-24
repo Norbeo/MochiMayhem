@@ -1,5 +1,6 @@
 // Traductions FR / EN. Les noms propres (héros, armes, ennemis) restent en anglais, comme le titre du jeu.
 const EN = {
+  'set.shake': 'Screen shake', 'set.numbers': 'Damage numbers', 'res.dmg': 'Damage by weapon', 'res.best': 'Best: {t}', 'armory.evo': 'Evolves with', 'tut.auto': 'Your weapon fires by itself', 'tut.gems': 'Collect gems to level up',
   'tier.4': 'Endless', 'res.endless': 'What a run!', 'res.record': 'New record!', 'res.daily': 'Challenge won!', 'warn.bossIn': 'Here comes',
   'lvl.jackpot': 'Jackpot!', 'lvl.jackpotD': 'Lucky chest: everything is yours!', 'lvl.takeAll': 'Take it all',
   'daily.btn': 'Daily', 'daily.title': 'Daily challenge', 'daily.reward': 'Reward', 'daily.done': 'Reward claimed', 'daily.later': 'Later', 'daily.noteSolo': 'Same challenge for everyone.', 'daily.note': 'Same challenge for everyone. All weapons can show up.',
@@ -50,8 +51,8 @@ const EN = {
   'shop.thanks': 'Thank you for your support!', 'shop.fail': 'Purchase failed', 'shop.testNote': 'Test mode: purchases are simulated.',
   'q.title': 'Quests', 'q.daily': 'Daily missions', 'q.achv': 'Achievements', 'q.claim': 'Claim', 'q.done': 'Done', 'q.login': 'Daily login', 'q.day': 'Day {n}',
   'q.resets': 'Resets at midnight',
-  'm.kills': 'Defeat {n} enemies', 'm.level': 'Reach level {n} in a run', 'm.time': 'Survive {n} seconds in a run', 'm.bosses': 'Defeat {n} boss(es)',
-  'm.gems': 'Collect {n} gems', 'm.runs': 'Play {n} runs', 'm.wins': 'Win {n} run(s)', 'm.coins': 'Pick up {n} coins in the field',
+  'm.kills': 'Defeat {n} enemies', 'm.level': 'Reach level {n} in a run', 'm.time': 'Survive {n} seconds in a run', 'm.bosses': 'Defeat bosses: {n}',
+  'm.gems': 'Collect {n} gems', 'm.chests': 'Open {n} chests', 'm.runs': 'Play {n} runs', 'm.wins': 'Win runs: {n}', 'm.coins': 'Pick up {n} coins in the field',
   'a.first_run': 'First steps|Play your first run', 'a.runs_25': 'Regular|Play 25 runs', 'a.runs_100': 'Addicted|Play 100 runs',
   'a.kills_500': 'Pest control|Defeat 500 enemies', 'a.kills_5000': 'Exterminator|Defeat 5,000 enemies', 'a.kills_25000': 'Legend|Defeat 25,000 enemies',
   'a.first_win': 'Sweet victory|Win a run', 'a.wins_10': 'Champion|Win 10 runs', 'a.boss_1': 'Boss buster|Defeat a boss', 'a.boss_25': 'Boss hunter|Defeat 25 bosses',
@@ -71,6 +72,7 @@ const EN = {
 };
 
 const FR = {
+  'set.shake': "Secousses de l'écran", 'set.numbers': 'Chiffres de dégâts', 'res.dmg': 'Dégâts par arme', 'res.best': 'Record : {t}', 'armory.evo': 'Évolue avec', 'tut.auto': 'Votre arme tire toute seule', 'tut.gems': 'Ramassez les gemmes pour progresser',
   'tier.4': 'Sans fin', 'res.endless': 'Belle course !', 'res.record': 'Nouveau record !', 'res.daily': 'Défi réussi !', 'warn.bossIn': 'Voici',
   'lvl.jackpot': 'Jackpot !', 'lvl.jackpotD': 'Coffre chanceux : tout est à vous !', 'lvl.takeAll': 'Tout prendre',
   'daily.btn': 'Défi', 'daily.title': 'Défi du jour', 'daily.reward': 'Récompense', 'daily.done': 'Récompense obtenue', 'daily.later': 'Plus tard', 'daily.noteSolo': 'Le même défi pour tout le monde.', 'daily.note': 'Le même défi pour tout le monde. Toutes les armes peuvent apparaître.',
@@ -114,7 +116,7 @@ const FR = {
   'res.coins': 'Pièces gagnées', 'res.double': 'Doubler les pièces (pub)', 'res.doubled': 'Doublé !', 'res.vipx2': 'VIP x2', 'res.home': 'Accueil', 'res.again': 'Rejouer',
   'res.unlock': 'Nouveau monde : {n} !',
   'shop.title': 'Boutique', 'shop.starter': 'Pack de départ', 'shop.vip': 'Pass VIP', 'shop.owned': 'Acquis', 'shop.buy': 'Acheter {p}',
-  'shop.starterD': '{c} pièces + héros Pudding avec son Sugar Slash. Offre unique !',
+  'shop.starterD': '{c} pièces + héros Pudding avec sa Lame de sucre. Offre unique !',
   'shop.vipD1': 'Aucune pub imposée, jamais', 'shop.vipD2': 'Pièces x2 après chaque partie', 'shop.vipD3': '1 résurrection gratuite par partie', 'shop.vipD4': 'Relances gratuites (4 par partie)',
   'shop.free': 'Pièces gratuites', 'shop.freeD': 'Regardez une pub pour +{c} pièces ({n} restantes aujourd\'hui)', 'shop.watch': 'Voir la pub', 'shop.noMore': 'Revenez demain !',
   'shop.restore': 'Restaurer les achats', 'shop.restored': 'Achats restaurés', 'shop.nothing': 'Aucun achat à restaurer', 'shop.unavailable': 'Boutique indisponible pour le moment',
@@ -122,7 +124,7 @@ const FR = {
   'q.title': 'Quêtes', 'q.daily': 'Missions du jour', 'q.achv': 'Succès', 'q.claim': 'Récupérer', 'q.done': 'Fait', 'q.login': 'Connexion quotidienne', 'q.day': 'Jour {n}',
   'q.resets': 'Renouvelées à minuit',
   'm.kills': 'Vaincre {n} ennemis', 'm.level': 'Atteindre le niveau {n} en une partie', 'm.time': 'Survivre {n} secondes en une partie', 'm.bosses': 'Vaincre {n} boss',
-  'm.gems': 'Ramasser {n} gemmes', 'm.runs': 'Jouer {n} parties', 'm.wins': 'Gagner {n} partie(s)', 'm.coins': 'Ramasser {n} pièces sur le terrain',
+  'm.gems': 'Ramasser {n} gemmes', 'm.chests': 'Ouvrir {n} coffres', 'm.runs': 'Jouer {n} parties', 'm.wins': 'Gagner des parties : {n}', 'm.coins': 'Ramasser {n} pièces sur le terrain',
   'a.first_run': 'Premiers pas|Jouer votre première partie', 'a.runs_25': 'Habitué|Jouer 25 parties', 'a.runs_100': 'Accro|Jouer 100 parties',
   'a.kills_500': 'Dératisation|Vaincre 500 ennemis', 'a.kills_5000': 'Exterminateur|Vaincre 5 000 ennemis', 'a.kills_25000': 'Légende|Vaincre 25 000 ennemis',
   'a.first_win': 'Douce victoire|Gagner une partie', 'a.wins_10': 'Champion|Gagner 10 parties', 'a.boss_1': 'Chasseur de boss|Vaincre un boss', 'a.boss_25': 'Traqueur de boss|Vaincre 25 boss',
@@ -156,6 +158,44 @@ export function setLang(l) {
 }
 
 export const getLang = () => lang;
+
+// Noms des armes, objets et boss : l'anglais vient des données, le français d'ici.
+const FR_NAMES = {
+  "Sparkle Wand": "Baguette étoilée",
+  "Starfall Wand": "Pluie d’étoiles",
+  "Pearl Orbit": "Perles en orbite",
+  "Galaxy Pearls": "Perles galaxie",
+  "Sugar Slash": "Lame de sucre",
+  "Candy Cyclone": "Cyclone bonbon",
+  "Leaf Boomerang": "Feuille boomerang",
+  "Jade Tempest": "Tempête de jade",
+  "Berry Bow": "Arc aux baies",
+  "Sunburst Volley": "Volée solaire",
+  "Cocoa Bomb": "Bombe cacao",
+  "Choco Meteor": "Météore choco",
+  "Dango Spear": "Lance dango",
+  "Festival Spear": "Lance de fête",
+  "Zap Sprinkles": "Éclairs sucrés",
+  "Rainbow Storm": "Orage arc-en-ciel",
+  "Heart Candy": "Bonbon cœur",
+  "Sneaker": "Baskets",
+  "Magnet Pop": "Sucette aimant",
+  "Power Pop": "Sucette force",
+  "Quick Tick": "Tic-tac",
+  "Big Bubble": "Grosse bulle",
+  "Mint Regen": "Menthe douce",
+  "Wisdom Cookie": "Biscuit savant",
+  "Lucky Clover": "Trèfle chanceux",
+  "Lemon King": "Roi Citron",
+  "Broccoli Titan": "Titan Brocoli",
+  "Queen Cupcake": "Reine Cupcake",
+  "Pickle Baron": "Baron Cornichon",
+  "Jelly King": "Roi Gelée",
+  "Gumdrop Giant": "Géant Gomme",
+  "Chili Dragon": "Dragon Piment",
+  "Caramel Golem": "Golem de Caramel"
+};
+export const tn = (name) => (lang === 'fr' && FR_NAMES[name]) || name;
 
 export function t(key, vars) {
   let s = DICT[lang][key] ?? EN[key] ?? key;

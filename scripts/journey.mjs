@@ -11,7 +11,7 @@ import { gainHeroXp, heroProgress } from '../src/meta/heroLevels.js';
 
 const N = +(process.argv[2] || 2);
 const MAX = +(process.argv[3] || 150);
-for (let S = 1; S <= N; S++) {
+for (let S = +(process.argv[4] || 1), end = S + N; S < end; S++) {
   const save = defaultSave();
   const log = [];
   let mins = 0;

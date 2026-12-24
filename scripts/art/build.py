@@ -63,6 +63,7 @@ for n, name in ((26, 'menu'), (27, 'loading')):
 # Icône : favicon, Android (adaptative : l'illustration tient dans le cercle visible, bords prolongés) et Play Store
 ico = cv2.imread(V(28))
 cv2.imwrite(f'{OUT}/icon.webp', cv2.resize(ico, (192, 192), interpolation=cv2.INTER_AREA), [cv2.IMWRITE_WEBP_QUALITY, 88])
+cv2.imwrite(f'{OUT}/icon-512.png', cv2.resize(ico, (512, 512), interpolation=cv2.INTER_AREA))
 os.makedirs('store', exist_ok=True)
 cv2.imwrite('store/icon-512.png', cv2.resize(ico, (512, 512), interpolation=cv2.INTER_AREA))
 ban = cv2.imread(V(30)); h, w = ban.shape[:2]; nh = round(w * 500 / 1024); y = (h - nh) // 2

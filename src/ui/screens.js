@@ -1,7 +1,7 @@
 // Écrans de menu : accueil, héros/armurerie, améliorations permanentes. Boutique et quêtes sont dans shopQuests.js.
 import { app } from '../app.js';
 import { $, $$, bindActions, toast, modal } from './dom.js';
-import { t, fmtNum, fmtTime } from '../core/i18n.js';
+import { t, fmtNum, fmtTime, tn } from '../core/i18n.js';
 import { persist } from '../core/storage.js';
 import { sfx } from '../core/audio.js';
 import { HEROES, HERO_ORDER, weaponOwner } from '../data/heroes.js';
@@ -13,7 +13,8 @@ import { heroProgress, SHARE_LEVEL, MAX_HERO_LEVEL } from '../meta/heroLevels.js
 import { todayChallenge } from '../meta/missions.js';
 import { DAILY_REWARD } from '../data/daily.js';
 import { heroImage, artURL, image, ic, COIN } from '../art.js';
-import { weaponIcon } from './describe.js';
+import { PASSIVES } from '../data/passives.js';
+import { weaponIcon, passiveIcon } from './describe.js';
 import { renderShop, shopHandlers } from './shopQuests.js';
 import { renderQuests, questHandlers, questBadge } from './shopQuests.js';
 import { openSettings } from './settings.js';
@@ -53,7 +54,7 @@ export function initMenu() {
         sfx('buy');
         app.save.selHero = id;
         persist();
-        toast(t('hero.unlocked', { n: HEROES[id].name, w: `${weaponIcon(HEROES[id].start)} ${WEAPONS[HEROES[id].start].name}` }));
+        toast(t('hero.unlocked', { n: HEROES[id].name, w: `${weaponIcon(HEROES[id].start)} ${tn(WEAPONS[HEROES[id].start].name)}` }));
       } else toast(t('coins.no'));
       renderAll();
     },
@@ -116,7 +117,7 @@ async function openDaily() {
     title: t('daily.title'),
     body: `<div class="daily" style="background-image:url('${artURL('stage_' + c.stageId)}')"><img src="${heroImage(c.heroId)}" alt="${h.name}"></div>
       <h3 class="rule">${t('rule.' + c.rule)}</h3><p>${t(`rule.${c.rule}.d`)}</p>
-      <div class="chips" style="justify-content:center"><span class="chip">${h.name}</span><span class="chip">${weaponIcon(h.start)} ${WEAPONS[h.start].name}</span></div>
+      <div class="chips" style="justify-content:center"><span class="chip">${h.name}</span><span class="chip">${weaponIcon(h.start)} ${tn(WEAPONS[h.start].name)}</span></div>
       <p class="muted">${t(c.rule === 'solo' ? 'daily.noteSolo' : 'daily.note')}</p>
       <div class="chip unlock">${won ? `${t('daily.done')} ✓` : `${t('daily.reward')} +${DAILY_REWARD} ${COIN}`}</div>`,
     buttons: [{ label: t('home.play'), value: true }, { label: t('daily.later'), cls: 'white sm', value: false }],
@@ -196,7 +197,7 @@ function renderHeroes(save) {
     return `<div class="card hero-card ${owned ? '' : 'locked'} ${sel ? 'sel' : ''}">
       <img class="face" src="${heroImage(id)}" alt="${h.name}">
       <div class="info"><b>${h.name}</b>
-        <div class="chips"><span class="chip">${t(h.traitKey)} ${h.traitVal}</span><span class="chip">${weaponIcon(w.id)} ${w.name}</span></div>
+        <div class="chips"><span class="chip">${t(h.traitKey)} ${h.traitVal}</span><span class="chip">${weaponIcon(w.id)} ${tn(w.name)}</span></div>
         ${owned ? `<div class="hero-xp"><b>${t('lvl.lv', { n: lv.level })}</b><div class="prog"><i style="width:${lv.pct}%"></i></div></div><small class="muted">${next}</small>` : ''}
         <div style="margin-top:4px">${btn}</div></div></div>`;
   }).join('');
@@ -206,7 +207,7 @@ function renderHeroes(save) {
     const h = weaponOwner(id);
     const btn = owned ? `<span class="chip" style="background:var(--mint)">${t('armory.owned')}</span>`
       : `<span class="chip need"><img class="ic" src="${heroImage(h)}" alt="">${HEROES[h].name}</span>`;
-    return `<div class="card w-row ${owned ? '' : 'locked'}"><div class="wi">${weaponIcon(id)}</div><div class="col" style="flex:1;min-width:0"><b style="font-size:19px;font-weight:800">${w.name}</b><span class="muted">${t(`w.${id}.d`)}</span></div>${btn}</div>`;
+    return `<div class="card w-row ${owned ? '' : 'locked'}"><div class="wi">${weaponIcon(id)}</div><div class="col" style="flex:1;min-width:0"><b style="font-size:19px;font-weight:800">${tn(w.name)}</b><span class="muted">${t(`w.${id}.d`)}</span><span class="recipe">${weaponIcon(id, true)} ${t('armory.evo')} ${passiveIcon(w.evo.with)} ${tn(PASSIVES[w.evo.with].name)}</span></div>${btn}</div>`;
   }).join('');
   return `<h2>${t('heroes.title')}</h2><div class="muted" style="text-align:center;margin-bottom:6px">${t('hl.note')}</div>${heroes}<h2 style="margin-top:14px">${t('armory.title')}</h2><div class="muted" style="text-align:center;margin-bottom:6px">${t('armory.note')}</div>${weapons}`;
 }

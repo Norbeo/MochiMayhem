@@ -27,8 +27,8 @@ Durée cible : victoire en 4:45 à 5:30 ; défaite en général entre 2:30 et 5:
 | Matcha (grenouille) | Leaf Boomerang niv. 2 | +15 % zone | 1 900 |
 | Macaron (oiseau archer) | Berry Bow niv. 2 | +15 % critique | 3 000 |
 | Cocoa (ours) | Cocoa Bomb niv. 2 | +15 % dégâts | 4 200 |
-| Dango (hamster) | Dango Spear niv. 3 | -12 % recharge | 5 600 |
-| Sundae (pingouin) | Zap Sprinkles niv. 2 | +1,2 PV/s | 7 500 |
+| Dango (hamster) | Dango Spear niv. 3 | -12 % recharge | 5 000 |
+| Sundae (pingouin) | Zap Sprinkles niv. 2 | +1,2 PV/s | 6 500 |
 
 ## Armes (8, niveaux 1 à 6)
 Sparkle Wand (projectiles guidés), Pearl Orbit (perles en orbite), Sugar Slash (arc de mêlée),
@@ -78,4 +78,5 @@ Chaque niveau : décor, pool d'ennemis, boss et multiplicateurs propres.
 - **Boss** : entrée en scène (combat figé, caméra, bandes de cinéma) et une attaque signature chacun (`src/game/enemyAI.js`).
 - **Coffres** : ouverture animée ; coffre chanceux = les 3 améliorations (22 %, 50 % sur un boss).
 - **Musiques** : `src/core/music.js`, 6 morceaux (menu, 4 mondes, boss).
-- **Outils** : `node scripts/journey.mjs` simule un parcours complet (46 à 65 parties pour tout gagner avec le robot).
+- **Outils** : `node scripts/journey.mjs` simule un parcours complet (46 à 87 parties pour tout gagner avec le robot).
+- **Confort (0.7)** : noms français, dégâts par arme (pause et fin de partie), options secousses et chiffres, qualité d'image adaptative, conseils de première partie, entrée de boss abrégée après la première rencontre.

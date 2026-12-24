@@ -25,7 +25,7 @@ export const RULES = {
   rich: { coins: 3, dens: 1.15 },
 };
 export const RULE_ORDER = ['fast', 'giants', 'rich', 'bosses', 'tiny', 'glass', 'solo'];
-export const DAILY_TIER = { meadow: 3, cave: 2, frosty: 1 }; // défi comparable quel que soit le monde
+export const DAILY_TIER = { meadow: 2, cave: 2, frosty: 1 }; // défi comparable quel que soit le monde
 export const DAILY_REWARD = 500;
 export const DAILY_META = 4; // améliorations permanentes prêtées pendant le défi : la même force pour tous
 

@@ -31,6 +31,8 @@ function html() {
     <div class="toggle">${t('set.sound')}${sw('sound', s.sound)}</div>
     <div class="toggle">${t('set.music')}${sw('music', s.music)}</div>
     <div class="toggle">${t('set.vibrate')}${sw('vibrate', s.vibrate)}</div>
+    <div class="toggle">${t('set.shake')}${sw('shake', s.shake)}</div>
+    <div class="toggle">${t('set.numbers')}${sw('numbers', s.numbers)}</div>
     ${sensRow()}
     <div class="toggle">${t('set.lang')}<select class="sel" data-lang><option value="" ${lang === '' ? 'selected' : ''}>${t('set.auto')}</option><option value="en" ${lang === 'en' ? 'selected' : ''}>English</option><option value="fr" ${lang === 'fr' ? 'selected' : ''}>Français</option></select></div>
     <div class="btns">

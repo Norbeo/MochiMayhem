@@ -31,6 +31,9 @@ export class Renderer {
     this.stageId = 'meadow';
     this.time = 0;
     this.onEvent = null;
+    this.quality = 1; // baisse toute seule si l'appareil ne suit pas
+    this.slow = 0;
+    this.opts = { shake: true, numbers: true };
     this.resize();
   }
 
@@ -38,11 +41,21 @@ export class Renderer {
     const c = this.canvas;
     const cssW = c.clientWidth || window.innerWidth;
     const cssH = c.clientHeight || window.innerHeight;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2) * this.quality;
     c.width = Math.max(1, Math.round(cssW * dpr));
     c.height = Math.max(1, Math.round(cssH * dpr));
     this.scale = Math.min(cssW / 330, cssH / 520) * dpr;
     this.view = { w: c.width / this.scale, h: c.height / this.scale };
+  }
+
+  /** Mesure la fluidité : après environ 2 s sous 40 images/s, réduit la définition d'un cran (jamais sous 60 %). */
+  adapt(dt) {
+    this.slow = Math.max(0, this.slow + (dt > 0.025 ? dt : -dt * 1.5));
+    if (this.slow < 2 || this.quality <= 0.6) return false;
+    this.slow = 0;
+    this.quality = Math.max(0.6, this.quality - 0.2);
+    this.resize();
+    return true;
   }
 
   /** Flèche au bord de l'écran vers un boss ou un coffre hors champ. */
@@ -96,7 +109,7 @@ export class Renderer {
       const ev = events[i];
       switch (ev.type) {
         case 'dmg':
-          if (this.countFx('text') < 34) this.fx.push({ k: 'text', x: ev.x + (Math.random() - 0.5) * 8, y: ev.y, t: 0, d: 0.65, txt: Math.round(ev.amount), crit: ev.crit });
+          if (this.opts.numbers && this.countFx('text') < 34) this.fx.push({ k: 'text', x: ev.x + (Math.random() - 0.5) * 8, y: ev.y, t: 0, d: 0.65, txt: Math.round(ev.amount), crit: ev.crit });
           break;
         case 'kill': {
           const col = tintOf(ev.id);
@@ -174,7 +187,7 @@ export class Renderer {
     const k = Math.min(1, 12 * dt);
     // entrée en scène d'un boss : la caméra va le montrer, puis revient sur le héros
     const it = g.intro;
-    const look = it ? Math.sin(Math.min(1, it.t / (it.d * 0.75)) * Math.PI * 0.5) * (it.t > it.d * 0.75 ? 1 - (it.t - it.d * 0.75) / (it.d * 0.25) : 1) : 0;
+    const look = it ? Math.sin(Math.min(1, it.t / 0.5) * Math.PI * 0.5) * (it.t > it.d * 0.75 ? 1 - (it.t - it.d * 0.75) / (it.d * 0.25) : 1) : 0;
     this.cam.x += (p.x + (it ? (it.e.x - p.x) * look : 0) - this.cam.x) * k;
     this.cam.y += (p.y + (it ? (it.e.y - p.y) * look : 0) - this.cam.y) * k;
     if (it && !it.landed && it.t > DROP) {
@@ -184,7 +197,7 @@ export class Renderer {
       for (let q = 0; q < 18; q++) this.fx.push({ k: 'puff', x: it.e.x, y: it.e.y + it.e.r * 0.8, vx: Math.cos(q * 0.35) * 170, vy: Math.sin(q * 0.35) * 70, t: 0, d: 0.6, r: 8, col: '#fff4e6' });
       if (this.onEvent) this.onEvent({ type: 'land' });
     } else if (it && it.landed && g.shake > 0) g.shake = Math.max(0, g.shake - dt * 30);
-    const sh = g.shake;
+    const sh = this.opts.shake ? g.shake : 0;
     const cx = this.cam.x + (sh ? (Math.random() - 0.5) * sh : 0);
     const cy = this.cam.y + (sh ? (Math.random() - 0.5) * sh : 0);
     const vw = this.view.w;
@@ -360,7 +373,7 @@ export class Renderer {
   /** Ennemi animé à partir d'une seule image : marche, saut de gelée, roulade ou vol, plus recul à l'impact. */
   drawEnemy(e, T, intro = -1) {
     const ctx = this.ctx;
-    const attacking = e.boss && (e.pose > 0 || intro > 0.95);
+    const attacking = e.boss && (e.pose > 0 || intro > 0.8);
     const sp = e.boss ? (attacking ? this.S.boss[e.id].atk : this.S.boss[e.id].idle) : this.S.enemy[e.id];
     const s = e.sc;
     const w = sp.w * s;
@@ -407,7 +420,7 @@ export class Renderer {
         const q = Math.max(0, 1 - (intro - DROP) / 0.45); // s'écrase, puis se redresse et rugit
         sy *= 1 - 0.38 * q * Math.cos((intro - DROP) * 22);
         sx *= 1 + 0.3 * q;
-        const roar = intro > 0.95 ? 1 + Math.sin(intro * 30) * 0.03 + 0.12 : 1;
+        const roar = intro > 0.8 ? 1 + Math.sin(intro * 30) * 0.03 + 0.12 : 1;
         sx *= roar;
         sy *= roar;
       }
