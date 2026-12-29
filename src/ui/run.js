@@ -3,6 +3,7 @@ import { app } from '../app.js';
 import { $, show, bindActions } from './dom.js';
 import { t, fmtNum, fmtTime, tn } from '../core/i18n.js';
 import { CONFIG } from '../config.js';
+import { PETS } from '../data/cosmetics.js';
 import { EVO_LEVEL } from '../data/weapons.js';
 import { describeChoice, buildItems, weaponIcon } from './describe.js';
 import { hasVip } from '../services/iap.js';
@@ -23,6 +24,11 @@ function setText(id, v) {
 }
 
 export function initRun() {
+  $('#fury').addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    app.game?.startFury();
+  });
   $('#btnPause').addEventListener('click', () => app.actions.pause());
   bindActions($('#overlay'), {
     choose: (i) => {
@@ -67,6 +73,15 @@ export function updateHud(g) {
   if (cache.low !== low) {
     cache.low = low;
     $('#lowhp').classList.toggle('on', low);
+  }
+  const f = Math.floor(g.fury * 100); // jamais 100 avant d'être vraiment prête
+  if (cache.fury !== f) {
+    cache.fury = f;
+    const el = $('#fury');
+    show(el, f > 0);
+    el.classList.toggle('ready', f >= 100 && g.furyT <= 0);
+    el.classList.toggle('active', g.furyT > 0);
+    $('#furyRing').style.strokeDashoffset = 270 - 2.7 * f;
   }
   const b = g.boss;
   const bb = $('#bossBar');
@@ -169,7 +184,7 @@ function damageRows(by, evolved) {
   const list = Object.entries(by).filter(([, v]) => v >= 1).sort((a, b) => b[1] - a[1]);
   if (!list.length) return '';
   const total = list.reduce((n, [, v]) => n + v, 0);
-  return `<div class="dmg"><small>${t('res.dmg')}</small>${list.map(([id, v]) => `<div>${weaponIcon(id, evolved.includes(id))}<div class="prog"><i style="width:${(v / list[0][1]) * 100}%"></i></div><b>${Math.round((v / total) * 100)}%</b></div>`).join('')}</div>`;
+  return `<div class="dmg"><small>${t('res.dmg')}</small>${list.map(([id, v]) => `<div>${id === 'fury' ? ic('icon/w_zap_evo') : weaponIcon(id, evolved.includes(id))}<div class="prog"><i style="width:${(v / list[0][1]) * 100}%"></i></div><b>${Math.round((v / total) * 100)}%</b></div>`).join('')}</div>`;
 }
 const evolvedOf = (g) => g.p.weapons.filter((w) => w.level >= EVO_LEVEL).map((w) => w.id);
 
@@ -198,7 +213,7 @@ export function showPause(g) {
 
 export function showRevive(g) {
   const vip = hasVip();
-  overlay().innerHTML = `<div class="panel"><img class="panel-hero sad" src="${heroImage(g.heroId)}" alt="${HEROES[g.heroId].name}"><h1>${t('revive.title')}</h1><div class="muted">${t('revive.text')}</div>
+  overlay().innerHTML = `<div class="panel"><img class="panel-hero sad" src="${heroImage(app.renderer.look)}" alt="${HEROES[g.heroId].name}"><h1>${t('revive.title')}</h1><div class="muted">${t('revive.text')}</div>
     <div class="btns"><button class="btn mint" data-act="revive">${vip ? ic('icon/ui_vip') + ' ' + t('revive.free') : ic('icon/ui_ad') + ' ' + t('revive.ad')}</button>
     <button class="btn white sm" data-act="revive-no">${t('revive.no')}</button></div></div>`;
   show(overlay(), true);
@@ -214,13 +229,14 @@ export function showResult(r) {
   const title = endless ? t(r.record ? 'res.record' : 'res.endless') : t(r.won ? (s.mode === 'daily' ? 'res.daily' : 'res.win') : 'res.lose');
   const firstTxt = r.first ? (s.mode === 'daily' ? `${ic('item/chest_open')} ${t('daily.reward')}` : `${ic(`item/gem${s.tier - 1}`)} ${t('res.first', { n: t('tier.' + s.tier) })}`) : '';
   const goalTxt = goal && t(goal.missing > 0 ? 'res.next' : 'res.can', { n: fmtNum(goal.missing), w: goal.name || t(goal.key) });
-  overlay().innerHTML = `<div class="panel"><img class="panel-hero ${good ? 'joy' : 'sad'}" src="${heroImage(s.heroId)}" alt=""><h1 class="${good ? 'win' : ''}">${title}</h1>
+  overlay().innerHTML = `<div class="panel"><img class="panel-hero ${good ? 'joy' : 'sad'}" src="${heroImage(app.renderer.look)}" alt=""><h1 class="${good ? 'win' : ''}">${title}</h1>
     <div class="stats"><div>${t('res.time')}<b>${fmtTime(s.time)}</b></div><div>${t('res.kills')}<b>${fmtNum(s.kills)}</b></div>
     <div>${t('res.level')}<b>${s.level}</b></div><div>${t('res.bosses')}<b>${s.bosses}</b></div></div>
     <div class="muted">${t('res.coins')}${r.vip ? ' · ' + ic('icon/ui_vip') + ' ' + t('res.vipx2') : ''}</div>
     <div class="big-coins" id="resCoins">+${fmtNum(r.coins)} ${COIN}</div>
     ${r.first ? `<div class="chip unlock">${firstTxt} +${fmtNum(r.first)} ${COIN}</div>` : ''}
     <div class="hero-xp ${r.hero.to > r.hero.from ? 'up' : ''}"><b>${HEROES[s.heroId].name}</b><span>${t(r.hero.to > r.hero.from ? 'hl.up' : 'hl.lv', { n: hp.level })}</span><div class="prog"><i style="width:${hp.pct}%"></i></div><span>+${r.hero.gain} XP</span></div>
+    ${r.pets.map((id) => `<div class="pet-new"><img src="${artURL('pet/' + id)}" alt=""><div><b>${t('pet.new', { n: tn(PETS[id].name) })}</b><small>${t('pet.newD')}</small></div></div>`).join('')}
     ${r.unlockedStage ? `<div class="unlock-stage" style="background-image:url('${artURL('stage_' + r.unlockedStage)}')"><b>${t('res.unlock', { n: t('stage.' + r.unlockedStage) })}</b></div>` : ''}
     ${endless && !r.record ? `<div class="muted">${t('res.best', { t: fmtTime(app.save.stages[s.stageId].endless) })}</div>` : ''}
     ${damageRows(s.dmgBy, evolvedOf(app.game))}

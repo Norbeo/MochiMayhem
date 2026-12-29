@@ -22,6 +22,7 @@ import { initIap, hasVip } from './services/iap.js';
 import { initAds, showRewarded, rewardedAvailable, maybeShowInterstitial } from './services/ads.js';
 import { isNative } from './services/platform.js';
 import { currentBonus, unlockedWeapons, stageUnlocked, playTier, ENDLESS, runReward, applyRun, applyEntitlements } from './meta/progress.js';
+import { addKills, activePet, activeTrail, heroLook } from './meta/collection.js';
 import { ensureDaily, updateMissions, refreshLogin, todayChallenge } from './meta/missions.js';
 import { gainHeroXp, heroProgress } from './meta/heroLevels.js';
 import { bonusFromLevels } from './meta/bonuses.js';
@@ -68,6 +69,7 @@ function startRun(mode) {
   };
   const g = new Game({
     ...setup,
+    pet: activePet(save),
     seenBosses: save.seenBosses,
     seed: (Math.random() * 1e9) | 0,
     vip: hasVip(),
@@ -79,6 +81,8 @@ function startRun(mode) {
   app.paused = false;
   flow.level = flow.dead = flow.finished = false;
   flow.result = null;
+  app.renderer.look = daily ? daily.heroId : heroLook(save, save.selHero);
+  app.renderer.trail = activeTrail(save);
   app.renderer.setStage(g.stage);
   app.renderer.reset();
   hideOverlay();
@@ -106,7 +110,9 @@ function updateTutorial(g, dt) {
     app.tuto = step ? { step, since: 0 } : null;
     showTutorial(step || false);
   };
-  if (g.p.level > 1) next(null);
+  if (T.step === 'fury') {
+    if (T.since > 6 || g.furyT > 0) next(null);
+  } else if (g.p.level > 1) next(null);
   else if (T.step === 'move' && g.p.moving > 0.1 && T.since > 1.2) next('auto');
   else if (T.step === 'auto' && T.since > 2.6 && g.gems.length + g.gemsCollected > 0) next('gems');
   else if (T.step === 'gems' && T.since > 6) next(null);
@@ -142,6 +148,7 @@ function finishRun(g) {
   const coins = rw.base + rw.vipBonus;
   applyRun(save, summary, coins + rw.first);
   save.seenBosses = g.seen;
+  const pets = addKills(save, summary.killsBy);
   const hero = gainHeroXp(save, summary);
   save.stats.revives += g.revivesUsed;
   save.stats.rerolls += g.rerollsUsed;
@@ -150,7 +157,7 @@ function finishRun(g) {
   const unlocked = after.find((s) => !before.includes(s)) || null;
   persistNow();
   flow.result = { summary, base: rw.base, coins, vip, doubled: false };
-  showResult({ won: summary.won, summary, coins, first: rw.first, record: rw.record, hero, vip, unlockedStage: unlocked, canDouble: !vip && rewardedAvailable() });
+  showResult({ won: summary.won, summary, coins, first: rw.first, record: rw.record, hero, pets, vip, unlockedStage: unlocked, canDouble: !vip && rewardedAvailable() });
   sfx(summary.won ? 'win' : 'lose');
   stopMusic();
   renderAll();
@@ -257,6 +264,19 @@ function onGameEvent(ev) {
     case 'heal': sfx('heal'); break;
     case 'magnet': sfx('magnet'); break;
     case 'chest': break; // le son est joué à l'ouverture
+    case 'furyReady':
+      sfx('levelup');
+      if (!app.save.furyTip) {
+        app.save.furyTip = true;
+        app.tuto = { step: 'fury', since: 0 };
+        showTutorial('fury');
+      }
+      break;
+    case 'fury':
+      sfx('jackpot');
+      vibrate(60);
+      banner(t('fury.go'), null, false);
+      break;
     case 'land': sfx('land'); break;
     case 'bossEnd':
       if (g.state !== 'won') startMusic(g.stageId);
@@ -286,9 +306,14 @@ function onGameEvent(ev) {
 }
 
 // ---------------------------------------------------------------- boucle principale
+let beat = 1 / 60; // rythme moyen de l'écran
+
 function frame(ts) {
   requestAnimationFrame(frame);
-  const dt = Math.min(0.1, (ts - last) / 1000 || 0.016);
+  let dt = Math.min(0.1, (ts - last) / 1000 || 0.016);
+  // les petites irrégularités d'horloge sont lissées : le défilement reste régulier à 60, 90 ou 120 images/s
+  beat += (Math.min(dt, 0.034) - beat) * 0.08;
+  if (Math.abs(dt - beat) < 0.004) dt = beat;
   last = ts;
   const r = app.renderer;
   if (app.mode === 'run' && app.game) {
@@ -389,9 +414,8 @@ async function boot() {
   setAudioPrefs(save.settings.sound, save.settings.music);
   applyI18n();
   await loadGame();
-  app.sprites = buildSprites();
-  const canvas = $('#game');
-  app.renderer = new Renderer(canvas, app.sprites);
+  app.renderer = new Renderer($('#game'), null);
+  app.sprites = app.renderer.S = buildSprites(app.renderer.scale);
   app.renderer.onEvent = onGameEvent;
   app.renderer.opts = save.settings;
   app.renderer.setStage(STAGES[save.selStage]);
@@ -460,6 +484,13 @@ async function boot() {
     import('@capacitor/status-bar').then(({ StatusBar }) => StatusBar.hide?.()).catch(() => {});
     import('@capacitor/splash-screen').then(({ SplashScreen }) => SplashScreen.hide()).catch(() => {});
   }
+
+  // dès l'accueil, prépare l'animation du héros choisi pendant un moment calme
+  app.warmHero = () => (window.requestIdleCallback || setTimeout)(() => app.renderer.prepareHero(heroLook(app.save, app.save.selHero)));
+  app.warmHero();
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && app.mode === 'run' && !app.paused) app.game.startFury();
+  });
 
   window.__mm = { app, startRun, goHome, finishRun, STAGES, HEROES, CONFIG };
   $('#loading').remove();

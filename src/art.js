@@ -1,5 +1,6 @@
 // Illustrations du jeu : découpées depuis les planches Canva par scripts/art/build.py, rangées dans public/art.
 import { ENEMIES, BOSSES } from './data/enemies.js';
+import { SKINS } from './data/cosmetics.js';
 import { HERO_ORDER } from './data/heroes.js';
 import { STAGE_ORDER } from './data/stages.js';
 
@@ -21,6 +22,8 @@ const ITEMS = ['gem0', 'gem1', 'gem2', 'coin', 'heart', 'magnet', 'chest'];
 /** Images dessinées dans le canvas (les icônes de menu sont chargées par le navigateur). */
 const GAME_ART = [
   ...HERO_ORDER.map((id) => `hero/${id}`),
+  ...SKINS.map((id) => `hero/${id}_skin`),
+  ...Object.keys(BOSSES).map((id) => `pet/${id}`),
   ...Object.keys(ENEMIES).map((id) => `enemy/${id}`),
   ...Object.keys(BOSSES).flatMap((id) => [`boss/${id}`, `boss/${id}_atk`]),
   ...SHOTS.map((id) => `shot/${id}`),

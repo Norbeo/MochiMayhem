@@ -4,11 +4,12 @@ import { WEAPON_ORDER } from '../data/weapons.js';
 import { STAGES, STAGE_ORDER, TIERS } from '../data/stages.js';
 import { META_UPGRADES, META_MAX, metaCost } from '../data/metaUpgrades.js';
 import { bonusFromLevels } from './bonuses.js';
+import { addPet } from './collection.js';
 import { addShared } from './heroLevels.js';
 import { DAILY_REWARD } from '../data/daily.js';
 import { CONFIG } from '../config.js';
 
-export const currentBonus = (save) => addShared(save, bonusFromLevels(save.metaLv));
+export const currentBonus = (save) => addPet(save, addShared(save, bonusFromLevels(save.metaLv)));
 export const metaLevel = (save, id) => save.metaLv[id] || 0;
 
 export function ownsHero(save, id) {

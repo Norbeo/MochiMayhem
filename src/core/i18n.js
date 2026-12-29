@@ -1,5 +1,9 @@
 // Traductions FR / EN. Les noms propres (héros, armes, ennemis) restent en anglais, comme le titre du jeu.
 const EN = {
+  'fury.go': 'Frenzy!', 'seg.weapons': 'Weapons', 'seg.pets': 'Pets', 'seg.trails': 'Trails', 'seg.album': 'Album',
+  'pet.note': 'Beat a boss {n} times and its baby joins you. It fetches gems and gives a bonus.', 'pet.how': 'Beat {b} {n} times', 'pet.new': '{n} joins you!', 'pet.newD': 'New pet: choose it in Heroes', 'album.note': '{a} of {b} creatures discovered. Defeat them to earn coins.',
+  'skin.on': 'Wear', 'skin.off': 'Remove', 'skin.level': 'Raise this hero to level {n} first', 'trail.note': 'Pure style: leave something sweet behind you.', 'trail.none': 'None',
+  'trail.hearts': 'Hearts', 'trail.hearts.d': 'Win the same world 3 times', 'trail.coins': 'Coins', 'trail.coins.d': 'Earn 5,000 coins', 'trail.gems': 'Gems', 'trail.gems.d': 'Earn 5 world gems', 'trail.leaves': 'Leaves', 'trail.leaves.d': 'Last 7 min in Endless', 'trail.stars': 'Stars', 'trail.stars.d': 'Win 3 daily challenges', 'trail.rainbow': 'Cosmic', 'trail.rainbow.d': 'Earn all 12 world gems', 'tut.fury': 'Gauge full: tap the cloud!',
   'set.shake': 'Screen shake', 'set.numbers': 'Damage numbers', 'res.dmg': 'Damage by weapon', 'res.best': 'Best: {t}', 'armory.evo': 'Evolves with', 'tut.auto': 'Your weapon fires by itself', 'tut.gems': 'Collect gems to level up',
   'tier.4': 'Endless', 'res.endless': 'What a run!', 'res.record': 'New record!', 'res.daily': 'Challenge won!', 'warn.bossIn': 'Here comes',
   'lvl.jackpot': 'Jackpot!', 'lvl.jackpotD': 'Lucky chest: everything is yours!', 'lvl.takeAll': 'Take it all',
@@ -72,6 +76,10 @@ const EN = {
 };
 
 const FR = {
+  'fury.go': 'Frénésie !', 'seg.weapons': 'Armes', 'seg.pets': 'Bébés', 'seg.trails': 'Traînées', 'seg.album': 'Album',
+  'pet.note': 'Battez un boss {n} fois et son bébé vous rejoint. Il ramasse les gemmes et donne un bonus.', 'pet.how': 'Battez {n} fois : {b}', 'pet.new': '{n} vous rejoint !', 'pet.newD': 'Nouveau compagnon, à choisir dans Héros', 'album.note': '{a} créatures sur {b} découvertes. Battez-les pour gagner des pièces.',
+  'skin.on': 'Porter', 'skin.off': 'Retirer', 'skin.level': 'Montez d’abord ce héros au niveau {n}', 'trail.note': 'Juste pour le style : laissez une trace sucrée derrière vous.', 'trail.none': 'Aucune',
+  'trail.hearts': 'Cœurs', 'trail.hearts.d': 'Gagner 3 fois le même monde', 'trail.coins': 'Pièces', 'trail.coins.d': 'Gagner 5 000 pièces', 'trail.gems': 'Gemmes', 'trail.gems.d': 'Gagner 5 gemmes de monde', 'trail.leaves': 'Feuilles', 'trail.leaves.d': 'Tenir 7 min en Sans fin', 'trail.stars': 'Étoiles', 'trail.stars.d': 'Réussir 3 défis du jour', 'trail.rainbow': 'Cosmique', 'trail.rainbow.d': 'Gagner les 12 gemmes de monde', 'tut.fury': 'Jauge pleine : touchez le nuage !',
   'set.shake': "Secousses de l'écran", 'set.numbers': 'Chiffres de dégâts', 'res.dmg': 'Dégâts par arme', 'res.best': 'Record : {t}', 'armory.evo': 'Évolue avec', 'tut.auto': 'Votre arme tire toute seule', 'tut.gems': 'Ramassez les gemmes pour progresser',
   'tier.4': 'Sans fin', 'res.endless': 'Belle course !', 'res.record': 'Nouveau record !', 'res.daily': 'Défi réussi !', 'warn.bossIn': 'Voici',
   'lvl.jackpot': 'Jackpot !', 'lvl.jackpotD': 'Coffre chanceux : tout est à vous !', 'lvl.takeAll': 'Tout prendre',
@@ -161,6 +169,28 @@ export const getLang = () => lang;
 
 // Noms des armes, objets et boss : l'anglais vient des données, le français d'ici.
 const FR_NAMES = {
+  "Zesty": "Zeste",
+  "Sprout": "Bourgeon",
+  "Frosting": "Glaçage",
+  "Crunch": "Croquant",
+  "Wobble": "Tremblote",
+  "Sugar": "Sucrette",
+  "Spicy": "Piquant",
+  "Toffee": "Caramou",
+  "Gumdrop": "Gomme",
+  "Lemonlet": "Citronnet",
+  "Pickleton": "Cornichon",
+  "Brocco": "Brocoli",
+  "Cupcake Spitter": "Cupcake cracheur",
+  "Sour Bat": "Chauve-souris acide",
+  "Jelly Splitter": "Gelée",
+  "Donut Roller": "Donut rouleur",
+  "Chili Hothead": "Piment furieux",
+  "Emberling": "Braisette",
+  "Walnut Bandit": "Noix bandit",
+  "Hot Sauce": "Sauce piquante",
+  "Ginger Brute": "Brute gingembre",
+  "Ember Bat": "Chauve-souris de braise",
   "Sparkle Wand": "Baguette étoilée",
   "Starfall Wand": "Pluie d’étoiles",
   "Pearl Orbit": "Perles en orbite",

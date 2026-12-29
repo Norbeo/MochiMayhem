@@ -159,6 +159,13 @@ export class Renderer {
         case 'revive':
           this.fx.push({ k: 'ring', x: ev.x, y: ev.y, t: 0, d: 0.7, r: 220, col: '#ffffff' });
           break;
+        case 'fury':
+          for (let q = 0; q < 3; q++) this.fx.push({ k: 'ring', x: ev.x, y: ev.y, t: -q * 0.09, d: 0.6, r: 190 - q * 30, col: ['#ff8fc0', '#ffe27a', '#8fe3ff'][q] });
+          for (let k = 0; k < 20; k++) {
+            const a = (k / 20) * 6.283;
+            this.fx.push({ k: 'star', x: ev.x, y: ev.y, vx: Math.cos(a) * 200, vy: Math.sin(a) * 200, t: 0, d: 0.7, r: 7 });
+          }
+          break;
         case 'coin':
           this.fx.push({ k: 'sprite', sp: this.S.item.coin, x: ev.x, y: ev.y, vx: 0, vy: -50, t: 0, d: 0.4, r: 7 });
           break;
@@ -204,6 +211,8 @@ export class Renderer {
     const vh = this.view.h;
     const left = cx - vw / 2;
     const top = cy - vh / 2;
+    this.left = left;
+    this.top = top;
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = this.stage.base;
@@ -251,11 +260,13 @@ export class Renderer {
     }
     for (const d of this.tall) list.push(d);
     list.push(p);
+    if (g.pet) list.push(g.pet);
     list.sort((a, b) => a.y - b.y);
     for (let i = 0; i < list.length; i++) {
       const e = list[i];
       if (e.sp) this.drawDeco(e, p);
       else if (e === p) this.drawPlayer(g, T);
+      else if (e === g.pet) this.drawPet(e, T);
       else this.drawEnemy(e, T, g.intro && g.intro.e === e ? g.intro.t : -1);
     }
 
@@ -364,10 +375,10 @@ export class Renderer {
 
   shadow(x, y, r, a = 0.18) {
     const ctx = this.ctx;
-    ctx.beginPath();
-    ctx.ellipse(x, y, r, r * 0.4, 0, 0, 7);
-    ctx.fillStyle = `rgba(60,30,80,${a})`;
-    ctx.fill();
+    const old = ctx.globalAlpha;
+    ctx.globalAlpha = a;
+    ctx.drawImage(this.S.shadow, x - r, y - r * 0.4, r * 2, r * 0.8);
+    ctx.globalAlpha = old;
   }
 
   /** Ennemi animé à partir d'une seule image : marche, saut de gelée, roulade ou vol, plus recul à l'impact. */
@@ -427,22 +438,25 @@ export class Renderer {
     }
     const foot = e.r * 0.95;
     this.shadow(e.x, e.y + foot, w * 0.36, 0.22);
-    ctx.save();
     const cy = e.y + foot - h / 2 - lift;
-    ctx.translate(e.x, cy);
-    ctx.scale(e.fx < 0 ? -1 : 1, 1);
     // recul : l'ennemi bascule en arrière quand il est touché
-    rot -= Math.min(0.35, Math.hypot(e.kx, e.ky) / 420);
-    ctx.rotate(rot);
-    ctx.translate(0, h / 2);
-    ctx.scale(sx, sy);
-    ctx.drawImage(sp.c, -w / 2, -h, w, h);
-    if (e.flash > 0) {
-      ctx.globalAlpha = e.boss ? 0.45 : 0.8;
+    if (e.kx || e.ky) rot -= Math.min(0.35, Math.hypot(e.kx, e.ky) / 420);
+    // une seule matrice par ennemi (miroir, rotation autour du centre, écrasement depuis les pieds) : bien plus léger que save/translate/rotate/restore
+    const f = e.fx < 0 ? -1 : 1;
+    const co = Math.cos(rot);
+    const si = Math.sin(rot);
+    const K = this.scale;
+    const ox = e.x - f * si * (h / 2);
+    const oy = cy + co * (h / 2);
+    ctx.setTransform(K * f * co * sx, K * si * sx, -K * f * si * sy, K * co * sy, K * (ox - this.left), K * (oy - this.top));
+    // touché : la silhouette blanche remplace l'image (une seule image dessinée au lieu de deux)
+    ctx.drawImage(e.flash > 0 && !e.boss ? whiteOf(sp) : sp.c, -w / 2, -h, w, h);
+    if (e.flash > 0 && e.boss) {
+      ctx.globalAlpha = 0.45;
       ctx.drawImage(whiteOf(sp), -w / 2, -h, w, h);
       ctx.globalAlpha = 1;
     }
-    ctx.restore();
+    ctx.setTransform(K, 0, 0, K, -this.left * K, -this.top * K);
     if (e.elite) {
       ctx.beginPath();
       ctx.ellipse(e.x, e.y + foot, w * 0.46 + Math.sin(T * 6), w * 0.2, 0, 0, 7);
@@ -462,11 +476,33 @@ export class Renderer {
   }
 
   /** Héros illustré : cycle de course ou de repos, rebond, inclinaison et élan à l'attaque. */
+  drawPet(c, T) {
+    const ctx = this.ctx;
+    const sp = this.S.pet[c.id];
+    const ph = T * (c.moving ? 13 : 3);
+    const hop = c.moving ? Math.abs(Math.sin(ph)) * 6 : 0;
+    const sq = c.moving ? Math.cos(ph * 2) * 0.07 : Math.sin(ph) * 0.03;
+    this.shadow(c.x, c.y + 11, 10 - hop * 0.5, 0.22);
+    ctx.save();
+    ctx.translate(c.x, c.y + 12 - hop);
+    ctx.scale(c.face * (1 + sq), 1 - sq);
+    ctx.rotate(c.moving ? 0.08 : 0);
+    ctx.drawImage(sp.c, -sp.w / 2, -sp.h, sp.w, sp.h);
+    ctx.restore();
+  }
+
+  /** Prépare l'animation d'un héros à l'avance (appelé dans les menus) : la partie démarre sans à-coup. */
+  prepareHero(look) {
+    this.baked = this.baked || {};
+    return this.baked[look] || (this.baked[look] = bakeHero(image(`hero/${look}`), LEG_H[look.replace('_skin', '')]));
+  }
+
   drawPlayer(g, T) {
     const ctx = this.ctx;
     const p = g.p;
-    this.baked = this.baked || {};
-    const A = this.baked[g.heroId] || (this.baked[g.heroId] = bakeHero(image(`hero/${g.heroId}`), LEG_H[g.heroId]));
+    const A = this.prepareHero(this.look || g.heroId);
+    const fury = g.furyT > 0;
+    this.furyK = (this.furyK || 0) + ((fury ? 1 : 0) - (this.furyK || 0)) * 0.15;
     const moving = p.moving > 0.1;
     this.runK = (this.runK || 0) + ((moving ? 1 : 0) - (this.runK || 0)) * 0.25;
     const cyc = moving ? T * 2.6 : T * 0.75; // cycles par seconde
@@ -475,6 +511,24 @@ export class Renderer {
     const land = moving ? (1 - step) * 0.07 : 0;
     const at = g.t - (p.atkT ?? -9);
     const atk = at >= 0 && at < 0.22 ? Math.sin((at / 0.22) * Math.PI) : 0;
+    if (this.furyK > 0.02) {
+      // halo arc-en-ciel de la Frénésie ; il clignote quand elle va s'arrêter
+      const a = this.furyK * (g.furyT < 1.6 && Math.sin(T * 26) > 0.2 ? 0.35 : 1);
+      for (let q = 0; q < 3; q++) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 34 + q * 7 + Math.sin(T * 9 + q) * 2, 0, 7);
+        ctx.strokeStyle = `hsla(${(T * 420 + q * 70) % 360},95%,66%,${a * (0.85 - q * 0.22)})`;
+        ctx.lineWidth = 6;
+        ctx.stroke();
+      }
+    }
+    // traînée choisie dans les menus, ou étoiles pendant la Frénésie
+    const tr = fury ? 'rainbow' : this.trail;
+    if (tr && moving && T - (this.trailT || 0) > (fury ? 0.05 : 0.11)) {
+      this.trailT = T;
+      const sp = this.S.trail[tr];
+      this.fx.push({ k: 'sprite', sp, x: p.x - p.faceX * 12 + (Math.random() - 0.5) * 12, y: p.y + 12 - p.faceY * 6 + (Math.random() - 0.5) * 8, vx: 0, vy: -12, t: 0, d: 0.65, r: sp.r });
+    }
     this.shadow(p.x, p.y + 15, 15 - hop * 0.7, 0.25);
     ctx.save();
     ctx.translate(p.x, p.y + 19 - hop);
@@ -482,7 +536,9 @@ export class Renderer {
     ctx.translate(atk * 4, 0);
     ctx.rotate(this.runK * 0.09 + atk * 0.1);
     ctx.scale(1 + land + atk * 0.05, 1 - land - atk * 0.04);
-    if (p.hitCd > 0.15 || p.inv > 0) ctx.globalAlpha = Math.sin(T * 60) > 0 ? 0.5 : 1;
+    const big = 1 + this.furyK * 0.32;
+    ctx.scale(big, big);
+    if (!fury && (p.hitCd > 0.15 || p.inv > 0)) ctx.globalAlpha = Math.sin(T * 60) > 0 ? 0.5 : 1;
     const f = Math.floor((cyc % 1) * FRAMES) % FRAMES;
     const w = A.W * HERO_SIZE;
     const h = A.H * HERO_SIZE;
@@ -601,7 +657,10 @@ export class Renderer {
         case 'sprite':
           f.y += f.vy * dt;
           ctx.globalAlpha = 1 - k * k;
-          ctx.drawImage(f.sp.c, f.x - f.r, f.y - f.r, f.r * 2, f.r * 2);
+          {
+            const z = (f.r * 2) / Math.max(f.sp.w, f.sp.h);
+            ctx.drawImage(f.sp.c, f.x - (f.sp.w * z) / 2, f.y - (f.sp.h * z) / 2, f.sp.w * z, f.sp.h * z);
+          }
           ctx.globalAlpha = 1;
           break;
         case 'ring':

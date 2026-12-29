@@ -99,6 +99,7 @@ export function botInput(g, skill = 1) {
     mx = Math.cos(ga) * 0.5;
     my = Math.sin(ga) * 0.5;
   }
+  if (g.fury >= 1 && (g.boss || g.p.hp < g.p.maxHp * 0.5 || g.enemies.length > 45)) g.startFury();
   g.setInput(mx, my);
 }
 

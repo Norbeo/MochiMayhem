@@ -4,8 +4,8 @@ export const STAGE_ORDER = ['meadow', 'cave', 'frosty', 'volcano'];
 // Difficultés d'un monde : chaque niveau gagné rapporte une gemme et une prime unique, et ouvre le suivant.
 export const TIERS = [
   { hp: 1, dmg: 1, coin: 1, bonus: 100 },
-  { hp: 1.55, dmg: 1.3, coin: 1.5, bonus: 300 },
-  { hp: 2.15, dmg: 1.6, coin: 2.2, bonus: 700 },
+  { hp: 1.7, dmg: 1.4, coin: 1.5, bonus: 300 },
+  { hp: 2.6, dmg: 1.8, coin: 2.2, bonus: 700 },
 ];
 
 export const STAGES = {
@@ -65,7 +65,7 @@ export const STAGES = {
     id: 'frosty', name: 'Frosty Fizz',
     base: '#d6ecff',
     dens0: 7, densK: 0.62, cap: 250,
-    hpK: 2.45, dmgK: 1.05, speedK: 0.35, xpMult: 1.2, coinMult: 1.9,
+    hpK: 2.8, dmgK: 1.2, speedK: 0.35, xpMult: 1.2, coinMult: 1.9,
     pools: [
       { from: 0, w: { lemonlet: 5, bat: 4, cupcake: 3, pickleton: 3 } },
       { from: 40, w: { lemonlet: 3, bat: 4, cupcake: 3, pickleton: 3, donut: 3, jelly: 3 } },
@@ -90,7 +90,7 @@ export const STAGES = {
     id: 'volcano', name: 'Caramel Volcano',
     base: '#b89a96',
     dens0: 11, densK: 0.7, cap: 260,
-    hpK: 4.1, dmgK: 1.7, speedK: 0.35, xpMult: 1.2, coinMult: 2.5,
+    hpK: 4.8, dmgK: 1.9, speedK: 0.35, xpMult: 1.2, coinMult: 2.5,
     pools: [
       { from: 0, w: { chili: 6, ember: 6 } },
       { from: 30, w: { chili: 5, ember: 5, emberBat: 3, walnut: 2 } },

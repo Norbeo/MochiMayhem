@@ -24,6 +24,12 @@ export function defaultSave() {
     consent: { done: false },
     tutorialDone: false,
     seenBosses: [],
+    killsBy: {}, // victoires par créature (album et compagnons)
+    album: {}, // paliers d'album déjà récupérés
+    selPet: null,
+    skins: [], // héros dont la tenue est achetée
+    wear: {}, // tenue portée, par héros
+    selTrail: null,
   };
 }
 

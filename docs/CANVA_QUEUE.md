@@ -41,3 +41,7 @@ Images déposées par lui dans C:\Users\PC_Gamer\Downloads\RPG\MochiMayhem (P01 
 - [x] P28 décors monde 4 — MAHehh5_1To / [x] P29 sol monde 4 — MAHeh2QZNzk / [x] P30 paysage monde 4 — MAHeiOIL0JU
 
 - [x] P31 armes de Macaron et Dango : arc, arc évolué, brochette, brochette évoluée (icônes + effets) — MAHejLcVDgc. Récupérée automatiquement via le design passerelle DAHei9Fudgk (page 2 : add_image puis export PNG 2496x1664).
+
+- [x] P32 compagnons, bébés des 8 boss — MAHfIba8_is
+- [x] P33 tenues : Mochi magicien, Boba fraise, Pudding chevalier, Matcha ninja cerisier — MAHfISAEvAI
+- [ ] P34 tenues : Macaron elfe, Cocoa hiver, Dango samouraï, Sundae pirate (références MAHehCnTTpI et MAHefkHG-MY, 2:1). Déposer V34.jpg, relancer build.py, ajouter les 4 héros à `SKINS` dans `src/data/cosmetics.js`.

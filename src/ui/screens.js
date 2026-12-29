@@ -5,11 +5,14 @@ import { t, fmtNum, fmtTime, tn } from '../core/i18n.js';
 import { persist } from '../core/storage.js';
 import { sfx } from '../core/audio.js';
 import { HEROES, HERO_ORDER, weaponOwner } from '../data/heroes.js';
+import { BOSSES } from '../data/enemies.js';
 import { WEAPONS, WEAPON_ORDER } from '../data/weapons.js';
 import { STAGE_ORDER, TIERS } from '../data/stages.js';
 import { META_UPGRADES, META_ORDER, META_MAX, metaCost } from '../data/metaUpgrades.js';
 import { ENDLESS, endlessOpen, buyHero, buyMeta, metaLevel, stageUnlocked, maxTier, playTier, ownsHero, ownsWeapon, canBuyMeta } from '../meta/progress.js';
 import { heroProgress, SHARE_LEVEL, MAX_HERO_LEVEL } from '../meta/heroLevels.js';
+import { PETS, PET_ORDER, PET_NEED, SKINS, SKIN_COST, SKIN_LEVEL, TRAILS, TRAIL_ORDER } from '../data/cosmetics.js';
+import { ownsPet, activePet, buySkin, skinReady, heroLook, ownsTrail, activeTrail } from '../meta/collection.js';
 import { todayChallenge } from '../meta/missions.js';
 import { DAILY_REWARD } from '../data/daily.js';
 import { heroImage, artURL, image, ic, COIN } from '../art.js';
@@ -46,6 +49,39 @@ export function initMenu() {
     daily: () => openDaily(),
     'hero-select': (id) => {
       app.save.selHero = id;
+      app.warmHero();
+      persist();
+      renderAll();
+    },
+    seg: (id) => {
+      heroTab = id;
+      $('#s-heroes').scrollTop = 0;
+      renderAll();
+    },
+    skin: (id) => {
+      const s = app.save;
+      if (s.skins.includes(id)) s.wear[id] = !s.wear[id];
+      else if (buySkin(s, id)) sfx('buy');
+      else toast(t(skinReady(s, id) ? 'coins.no' : 'skin.level', { n: SKIN_LEVEL }));
+      app.warmHero();
+      persist();
+      renderAll();
+    },
+    pet: (id) => {
+      const s = app.save;
+      if (!ownsPet(s, id)) {
+        toast(t('pet.how', { n: PET_NEED, b: tn(BOSSES[id].name) }));
+        return;
+      }
+      s.selPet = activePet(s) === id ? null : id;
+      persist();
+      renderAll();
+    },
+    trail: (id) => {
+      const s = app.save;
+      if (id === 'none') s.selTrail = null;
+      else if (ownsTrail(s, id)) s.selTrail = id;
+      else return;
       persist();
       renderAll();
     },
@@ -75,6 +111,7 @@ export function initMenu() {
 
 export function showTab(tab) {
   app.tab = tab;
+  renderScreen(tab);
   $$('.screen').forEach((s) => s.classList.toggle('active', s.id === `s-${tab}`));
   $('#menu').classList.toggle('at-home', tab === 'home');
   placeMenuArt();
@@ -137,15 +174,18 @@ export function renderAll() {
   const save = app.save;
   $('#coinVal').textContent = fmtNum(save.coins);
   $('#vipBadge').classList.toggle('hidden', !hasVip());
-  const scr = { home: renderHome, heroes: renderHeroes, upgrades: renderUpgrades, shop: renderShop, quests: renderQuests };
-  for (const id in scr) {
-    const el = $(`#s-${id}`);
-    const top = el.scrollTop;
-    el.innerHTML = scr[id](save);
-    el.scrollTop = top;
-  }
+  renderScreen(app.tab || 'home');
   renderNav();
   placeMenuArt();
+}
+
+/** Seul l'écran affiché est reconstruit : les menus répondent tout de suite. */
+function renderScreen(id) {
+  const scr = { home: renderHome, heroes: renderHeroes, upgrades: renderUpgrades, shop: renderShop, quests: renderQuests };
+  const el = $(`#s-${id}`);
+  const top = el.scrollTop;
+  el.innerHTML = scr[id](app.save);
+  el.scrollTop = top;
 }
 
 function renderHome(save) {
@@ -168,7 +208,7 @@ function renderHome(save) {
   const todo = !save.challenge.won;
   return `
     <div class="logo"><span class="l1">Mochi</span><span class="l2">Mayhem</span></div>
-    <div class="hero-stage"><img class="hero-big" data-act="nav" data-arg="heroes" alt="${hero.name}" src="${heroImage(save.selHero)}"></div>
+    <div class="hero-stage"><img class="hero-big" data-act="nav" data-arg="heroes" alt="${hero.name}" src="${heroImage(heroLook(save, save.selHero))}">${activePet(save) ? `<img class="pet-home" src="${artURL('pet/' + activePet(save))}" alt="">` : ''}</div>
     <div class="stage-pick">
       <button class="icon-btn arrow" data-act="stage-prev" aria-label="&lt;"></button>
       <div class="nm ${unlocked ? '' : 'locked'}" style="background-image:url('${artURL('stage_' + sid)}')">${unlocked ? '' : ic('icon/ui_lock', 'big')}<b>${t('stage.' + sid)}</b><small>${sub}</small></div>
@@ -180,7 +220,40 @@ function renderHome(save) {
     ${login ? `<button class="gift-btn" data-act="nav" data-arg="quests" aria-label="${t('home.login')}">${ic('icon/ui_gift')}</button>` : ''}`;
 }
 
+let heroTab = 'heroes';
+const segs = (cur, list, act = 'seg') => `<div class="segs">${list.map(([id, key]) => `<button class="${cur === id ? 'on' : ''}" data-act="${act}" data-arg="${id}">${t(key)}</button>`).join('')}</div>`;
+const pct = (stat, val) => `+${stat === 'regen' ? `${val}/s` : `${Math.round(val * 100)}%`} ${t(stat === 'coins' ? 'coins' : 'p.' + stat)}`;
+
 function renderHeroes(save) {
+  const tabs = segs(heroTab, [['heroes', 'nav.heroes'], ['weapons', 'seg.weapons'], ['pets', 'seg.pets'], ['trails', 'seg.trails']]);
+  return tabs + { heroes: heroCards, weapons: weaponCards, pets: petCards, trails: trailCards }[heroTab](save);
+}
+
+function petCards(save) {
+  const cur = activePet(save);
+  const cards = PET_ORDER.map((id) => {
+    const own = ownsPet(save, id);
+    const n = Math.min(PET_NEED, save.killsBy[id] || 0);
+    const [stat, val] = Object.entries(PETS[id].bonus)[0];
+    return `<button class="card tile ${own ? '' : 'locked'} ${cur === id ? 'sel' : ''}" data-act="pet" data-arg="${id}"><img src="${artURL('pet/' + id)}" alt=""><b>${own ? tn(PETS[id].name) : tn(BOSSES[id].name)}</b>
+      ${own ? `<small>${pct(stat, val)}</small>` : `<div class="prog"><i style="width:${(n / PET_NEED) * 100}%"></i></div><small>${n} / ${PET_NEED}</small>`}</button>`;
+  }).join('');
+  return `<div class="muted note">${t('pet.note', { n: PET_NEED })}</div><div class="tiles">${cards}</div>`;
+}
+
+function trailCards(save) {
+  const cur = activeTrail(save);
+  const none = `<button class="card tile ${cur ? '' : 'sel'}" data-act="trail" data-arg="none"><span class="none"></span><b>${t('trail.none')}</b></button>`;
+  const cards = TRAIL_ORDER.map((id) => {
+    const own = ownsTrail(save, id);
+    const [n, need] = TRAILS[id].prog(save);
+    return `<button class="card tile ${own ? '' : 'locked'} ${cur === id ? 'sel' : ''}" data-act="trail" data-arg="${id}"><img src="${artURL(TRAILS[id].art)}" alt=""><b>${t('trail.' + id)}</b>
+      <small>${t(`trail.${id}.d`)}</small>${own ? '' : `<div class="prog"><i style="width:${Math.min(100, (n / need) * 100)}%"></i></div>`}</button>`;
+  }).join('');
+  return `<div class="muted note">${t('trail.note')}</div><div class="tiles">${none}${cards}</div>`;
+}
+
+function heroCards(save) {
   const heroes = HERO_ORDER.map((id) => {
     const h = HEROES[id];
     const owned = ownsHero(save, id);
@@ -195,12 +268,24 @@ function renderHeroes(save) {
     else if (sel) btn = `<span class="chip" style="background:var(--mint)">${t('hero.selected')}</span>`;
     else btn = `<button class="btn mint sm" data-act="hero-select" data-arg="${id}">${t('hero.select')}</button>`;
     return `<div class="card hero-card ${owned ? '' : 'locked'} ${sel ? 'sel' : ''}">
-      <img class="face" src="${heroImage(id)}" alt="${h.name}">
+      <div class="col face-col"><img class="face" src="${heroImage(heroLook(save, id))}" alt="${h.name}">${owned && SKINS.includes(id) ? skinBtn(save, id) : ''}</div>
       <div class="info"><b>${h.name}</b>
         <div class="chips"><span class="chip">${t(h.traitKey)} ${h.traitVal}</span><span class="chip">${weaponIcon(w.id)} ${tn(w.name)}</span></div>
         ${owned ? `<div class="hero-xp"><b>${t('lvl.lv', { n: lv.level })}</b><div class="prog"><i style="width:${lv.pct}%"></i></div></div><small class="muted">${next}</small>` : ''}
         <div style="margin-top:4px">${btn}</div></div></div>`;
   }).join('');
+  return `<div class="muted note">${t('hl.note')}</div>${heroes}`;
+}
+
+/** Tenue : à débloquer au niveau 3, puis à porter ou retirer librement. */
+function skinBtn(save, id) {
+  const own = save.skins.includes(id);
+  const src = heroImage(own && save.wear[id] ? id : `${id}_skin`);
+  const txt = own ? t(save.wear[id] ? 'skin.off' : 'skin.on') : skinReady(save, id) ? `${COIN} ${fmtNum(SKIN_COST)}` : `${ic('icon/ui_lock')} ${t('lvl.lv', { n: SKIN_LEVEL })}`;
+  return `<button class="skin ${own ? 'own' : ''}" data-act="skin" data-arg="${id}"><img src="${src}" alt=""><span>${txt}</span></button>`;
+}
+
+function weaponCards(save) {
   const weapons = WEAPON_ORDER.map((id) => {
     const w = WEAPONS[id];
     const owned = ownsWeapon(save, id);
@@ -209,7 +294,7 @@ function renderHeroes(save) {
       : `<span class="chip need"><img class="ic" src="${heroImage(h)}" alt="">${HEROES[h].name}</span>`;
     return `<div class="card w-row ${owned ? '' : 'locked'}"><div class="wi">${weaponIcon(id)}</div><div class="col" style="flex:1;min-width:0"><b style="font-size:19px;font-weight:800">${tn(w.name)}</b><span class="muted">${t(`w.${id}.d`)}</span><span class="recipe">${weaponIcon(id, true)} ${t('armory.evo')} ${passiveIcon(w.evo.with)} ${tn(PASSIVES[w.evo.with].name)}</span></div>${btn}</div>`;
   }).join('');
-  return `<h2>${t('heroes.title')}</h2><div class="muted" style="text-align:center;margin-bottom:6px">${t('hl.note')}</div>${heroes}<h2 style="margin-top:14px">${t('armory.title')}</h2><div class="muted" style="text-align:center;margin-bottom:6px">${t('armory.note')}</div>${weapons}`;
+  return `<div class="muted note">${t('armory.note')}</div>${weapons}`;
 }
 
 function renderUpgrades(save) {

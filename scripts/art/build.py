@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fabrique tout public/art à partir des 31 planches Canva. Usage : build.py dossier_des_planches (V1.jpg à V31.jpg)."""
+"""Fabrique tout public/art à partir des 33 planches Canva. Usage : build.py dossier_des_planches (V1.jpg à V33.jpg, V34.jpg en option)."""
 import os, shutil, sys, tempfile, cv2, numpy as np
 from cut import cut
 SRC, OUT = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else 'public/art'
@@ -37,6 +37,11 @@ with tempfile.TemporaryDirectory() as tmp:
     cv2.imwrite(f'{OUT}/icon/w_bow_evo.webp', b, [cv2.IMWRITE_WEBP_QUALITY, 90])
     cut(V(31), tmp, 260, NEW, rows_tol=.2)
     for n in NEW[4:]: shutil.copy(f'{tmp}/{n}.webp', f'{OUT}/shot/{n}.webp')
+
+# Planche 32 : compagnons (bébés des boss). Planches 33 et 34, si présentes : tenues des héros
+cut(V(32), f'{OUT}/pet', 200, q('lemonKing broccoliTitan queenCupcake pickleBaron jellyKing gumdropGiant chiliDragon caramelGolem', ''))
+for n, names in ((33, 'mochi boba pudding matcha'), (34, 'macaron cocoa dango sundae')):
+    if os.path.exists(V(n)): cut(V(n), f'{OUT}/hero', 384, [f'{h}_skin' for h in names.split()])
 
 
 def seamless(im, m=.12):

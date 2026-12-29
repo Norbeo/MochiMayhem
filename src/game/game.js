@@ -12,6 +12,8 @@ import { updateEnemy, updateBoss } from './enemyAI.js';
 
 export const XP_NEED = (level) => (level === 1 ? 4 : 0) || Math.round(4 + 2.2 * level + 0.1 * level * level + 0.006 * level ** 3);
 
+export const FURY_TIME = 5.5; // durée de la Frénésie, en secondes
+
 export class Game {
   /**
    * @param {object} o
@@ -21,6 +23,7 @@ export class Game {
    * @param {'normal'|'endless'|'daily'} [o.mode]
    * @param {string} [o.rule]  règle du défi du jour (voir data/daily.js)
    * @param {number} [o.heroLevel]  1 à 10
+   * @param {string} [o.pet]  compagnon (identifiant de boss)
    * @param {object} [o.bonus]  bonus méta {hp,dmg,speed,cd,magnet,xp,coins,crit}
    * @param {string[]} [o.weapons] armes débloquées
    * @param {number} [o.seed]
@@ -84,6 +87,12 @@ export class Game {
     this.dmgBy = {}; // dégâts infligés par arme
     this.src = null; // arme en train de frapper
     this.chests = 0;
+    this.killsBy = {};
+    this.fury = 0; // jauge de Frénésie, de 0 à 1
+    this.furyT = 0;
+    this.furyUses = 0;
+    this.furyHit = 0;
+    this.pet = o.pet ? { id: o.pet, x: -26, y: 8, face: 1, moving: 0, tgt: null } : null;
     this.seen = o.seenBosses || []; // boss déjà rencontrés : entrée en scène plus courte
 
     const heroBase = HERO_BASE;
@@ -171,6 +180,11 @@ export class Game {
     s.regen = HERO_BASE.regen + b.regen + (tr.regen || 0) + pas.regen;
     s.xp = 1 + b.xp + (tr.xp || 0) + pas.xp;
     s.crit = HERO_BASE.crit + b.crit + (tr.crit || 0) + pas.crit;
+    if (this.furyT > 0) {
+      s.speed *= 1.3;
+      s.dmg *= 1.3;
+      s.cd *= 0.8;
+    }
     p.maxHp = s.maxHp;
     if (!initial) p.hp += Math.max(0, p.maxHp - oldMax);
     for (const w of p.weapons) refreshWeaponStats(this, w);
@@ -252,6 +266,8 @@ export class Game {
     this.updateShots(dt);
     this.updateEnemyShots(dt);
     this.updateHazards(dt);
+    this.updateFury(dt);
+    if (this.pet) this.updatePet(dt);
     this.updatePickups(dt);
 
     // nettoyage
@@ -413,7 +429,7 @@ export class Game {
     if (e.boss) dmg *= 1 + Math.max(0, this.t - e.born - 40) / 20;
     if (this.src) this.dmgBy[this.src] = (this.dmgBy[this.src] || 0) + Math.min(dmg, e.hp);
     e.hp -= dmg;
-    e.flash = 0.1;
+    e.flash = 0.07;
     if (kb && !e.boss) {
       const dx = e.x - sx;
       const dy = e.y - sy;
@@ -430,6 +446,12 @@ export class Game {
     if (e.dead) return;
     e.dead = true;
     this.kills++;
+    this.killsBy[e.id] = (this.killsBy[e.id] || 0) + 1;
+    // chaque Frénésie demande plus de victoires que la précédente
+    if (this.furyT <= 0 && this.fury < 1) {
+      this.fury = Math.min(1, this.fury + (e.boss ? 35 : e.elite ? 12 : 1) / (140 + this.furyUses * 110));
+      if (this.fury >= 1) this.emit('furyReady');
+    }
     this.emit('kill', { x: e.x, y: e.y, r: e.r, id: e.id, boss: e.boss, sc: e.sc, face: e.fx });
     if (this.kills === 100 || this.kills === 250 || this.kills % 500 === 0) {
       const c = this.kills < 500 ? 10 : 20;
@@ -902,6 +924,77 @@ export class Game {
   }
 
   // ---------------------------------------------------------------- bilan
+  /** Frénésie : quelques secondes d'invincibilité, plus vite, plus fort, et le héros renverse tout sur son passage. */
+  startFury() {
+    if (this.fury < 1 || this.furyT > 0 || this.state !== 'run' || this.intro) return false;
+    this.furyT = FURY_TIME;
+    this.furyUses++;
+    this.recompute();
+    for (const g of this.gems) g.att = true;
+    this.emit('fury', { x: this.p.x, y: this.p.y });
+    return true;
+  }
+
+  updateFury(dt) {
+    if (this.furyT <= 0) return;
+    const p = this.p;
+    this.furyT -= dt;
+    this.fury = Math.max(0, this.furyT / FURY_TIME);
+    p.inv = Math.max(p.inv, 0.15);
+    this.furyHit -= dt;
+    if (this.furyHit <= 0) {
+      this.furyHit = 0.16;
+      this.src = 'fury';
+      this.grid.query(p.x, p.y, 60, (e) => {
+        if (!e.dead && Math.hypot(e.x - p.x, e.y - p.y) < e.r + 30) this.hitEnemy(e, 15 * this.stats.dmg, p.x, p.y, 200);
+      });
+      this.src = null;
+    }
+    if (this.furyT <= 0) {
+      this.fury = 0;
+      p.inv = 0.8;
+      this.recompute();
+      this.emit('furyEnd');
+    }
+  }
+
+  /** Compagnon : trottine près du héros et va chercher les gemmes et les pièces un peu éloignées. */
+  updatePet(dt) {
+    const c = this.pet;
+    const p = this.p;
+    if (c.tgt && (c.tgt.dead || c.tgt.att)) c.tgt = null;
+    if (!c.tgt) {
+      let best = 190 * 190;
+      for (const list of [this.gems, this.pickups]) {
+        for (const g of list) {
+          if (g.att || g.dead || g.kind === 'chest' || g.kind === 'heart' || g.kind === 'magnet') continue;
+          const d = (g.x - p.x) ** 2 + (g.y - p.y) ** 2;
+          if (d < best) {
+            best = d;
+            c.tgt = g;
+          }
+        }
+      }
+    }
+    const tx = c.tgt ? c.tgt.x : p.x - p.face * 26;
+    const ty = c.tgt ? c.tgt.y : p.y + 9;
+    const dx = tx - c.x;
+    const dy = ty - c.y;
+    const d = Math.hypot(dx, dy);
+    if (d > 420) {
+      c.x = p.x;
+      c.y = p.y;
+    }
+    const sp = Math.min(d * 6, c.tgt ? 175 : this.stats.speed * 1.25);
+    c.moving = sp > 14 ? 1 : 0;
+    if (c.moving) {
+      c.x += (dx / d) * sp * dt;
+      c.y += (dy / d) * sp * dt;
+      if (Math.abs(dx) > 3) c.face = dx > 0 ? 1 : -1;
+    }
+    if (c.tgt && d < 14) c.tgt.att = true;
+  }
+
   summary() {
     return {
       stageId: this.stageId,
@@ -917,6 +1010,7 @@ export class Game {
       bosses: this.bossKills,
       chests: this.chests,
       dmgBy: this.dmgBy,
+      killsBy: this.killsBy,
       won: this.state === 'won',
       weapons: this.p.weapons.map((w) => w.id),
       revives: this.revivesUsed,
