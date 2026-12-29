@@ -15,7 +15,7 @@ export const PETS = {
 export const PET_ORDER = Object.keys(PETS);
 
 /** Tenue alternative : une par héros, purement visuelle. */
-export const SKINS = ['mochi', 'boba', 'pudding', 'matcha']; // héros dont la tenue est dessinée (public/art/hero/<héros>_skin.webp)
+export const SKINS = ['mochi', 'boba', 'pudding', 'matcha', 'macaron', 'cocoa', 'dango', 'sundae']; // héros dont la tenue est dessinée (public/art/hero/<héros>_skin.webp)
 export const SKIN_LEVEL = 3;
 export const SKIN_COST = 1500;
 

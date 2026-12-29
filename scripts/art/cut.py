@@ -6,7 +6,7 @@ scale : échelle commune à toute la planche (les deux poses d'un boss gardent a
 import os, cv2, numpy as np
 
 
-def cut(src, out, size, names, flip=(), rows_tol=.13, scale=None):
+def cut(src, out, size, names, flip=(), rows_tol=.13, scale=None, glows=True):
     im = cv2.imread(src); h, w = im.shape[:2]
     edge = np.concatenate([im[:12].reshape(-1, 3), im[-12:].reshape(-1, 3), im[:, :12].reshape(-1, 3), im[:, -12:].reshape(-1, 3)])
     bg = np.median(edge, 0)
@@ -26,6 +26,7 @@ def cut(src, out, size, names, flip=(), rows_tol=.13, scale=None):
     soft = ((d < 105) & (lum > bg.mean() - 12)) | bgmask
     n2, lab2 = cv2.connectedComponents(soft.astype(np.uint8), connectivity=4)
     glow = np.isin(lab2, np.unique(lab2[bgmask])) & soft & ~bgmask
+    if not glows: glow[:] = False # planche sans lueur : les teintes pâles restent pleines
     galpha = np.where(glow, np.clip((d - 8) / 110, 0, 1), 1).astype(np.float32)
     # regroupement en sujets
     blob = cv2.dilate(fg, np.ones((9, 9), np.uint8))

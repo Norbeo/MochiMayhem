@@ -69,7 +69,7 @@ Chaque niveau : décor, pool d'ennemis, boss et multiplicateurs propres.
 - Moteur de jeu pur JS sans DOM (`src/game`) → rendu Canvas séparé (`src/render`) → simulation headless Node pour l'équilibrage.
 - UI en DOM/CSS (menus, HUD), services (`ads`, `iap`, `consent`) avec implémentations web simulées pour tester dans le navigateur.
 - Sauvegarde locale versionnée (localStorage), i18n FR/EN.
-- Art : 33 planches Canva découpées en 167 images par `scripts/art/build.py` (liste : `docs/CANVA_QUEUE.md`). Aucun dessin en code pour les personnages, décors, armes ou icônes ; les animations sont faites en code à partir d'une seule image.
+- Art : 35 planches Canva découpées en 171 images par `scripts/art/build.py` (liste : `docs/CANVA_QUEUE.md`). Aucun dessin en code pour les personnages, décors, armes ou icônes ; les animations sont faites en code à partir d'une seule image.
 
 ## Rejouabilité (0.6)
 - **Mode sans fin** : ouvert quand un monde est gagné. Après 5 min, vagues toutes les 35 s (nuée, élites, boss au hasard) et ennemis de plus en plus forts. Record par monde.
@@ -84,7 +84,7 @@ Chaque niveau : décor, pool d'ennemis, boss et multiplicateurs propres.
 ## Collection et Frénésie (0.8)
 - **Frénésie** : une jauge se remplit en battant des ennemis (1 / élite 12 / boss 35, sur 140 puis +110 à chaque usage). Pleine, un bouton lance 5,5 s d'invincibilité : vitesse x1,3, dégâts x1,3, recharge x0,8, ennemis renversés au contact, gemmes attirées. Espace au clavier.
 - **Compagnons** : battre un boss 3 fois (toutes parties confondues) fait venir son bébé. Il ramasse gemmes et pièces proches et donne un petit bonus. Un seul actif.
-- **Tenues** : une par héros (4 sur 8 dessinées), héros niveau 3 puis 1 500 pièces. Purement visuel, aucun achat réel.
+- **Tenues** : une par héros (les 8 sont dessinées), héros niveau 3 puis 1 500 pièces. Purement visuel, aucun achat réel.
 - **Traînées** : 6, gagnées par des exploits. Purement visuel.
 - **Album** : 22 créatures, 3 paliers chacune (50 / 500 / 3000 ennemis, 1 / 5 / 20 boss) qui donnent des pièces.
 - **Fluidité** : images préparées à la taille réelle de l'écran, éclair blanc précalculé, temps d'image lissé, seul l'onglet visible est construit.

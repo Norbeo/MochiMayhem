@@ -44,4 +44,5 @@ Images déposées par lui dans C:\Users\PC_Gamer\Downloads\RPG\MochiMayhem (P01 
 
 - [x] P32 compagnons, bébés des 8 boss — MAHfIba8_is
 - [x] P33 tenues : Mochi magicien, Boba fraise, Pudding chevalier, Matcha ninja cerisier — MAHfISAEvAI
-- [ ] P34 tenues : Macaron elfe, Cocoa hiver, Dango samouraï, Sundae pirate (références MAHehCnTTpI et MAHefkHG-MY, 2:1). Déposer V34.jpg, relancer build.py, ajouter les 4 héros à `SKINS` dans `src/data/cosmetics.js`.
+- [x] P34 tenues : Macaron elfe, Sundae pirate — MAHfInRW6Ro (Cocoa et Dango ratés : mauvais animal, non utilisés)
+- [x] P35 tenues : Cocoa hiver, Dango samouraï, avec l'animal et l'arme décrits explicitement — MAHfIn22TKE
